@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { setLang } from '@/lib/i18n';
@@ -36,7 +37,12 @@ function Root() {
 
   const tree = (
     <ChildProvider>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: C.bg },
+        }}
+      >
         <Stack.Screen name="index" options={{ animation: 'none' }} />
         <Stack.Protected guard={!session}>
           <Stack.Screen name="login" options={{ animation: 'fade' }} />
@@ -65,9 +71,19 @@ function Root() {
         </Stack.Protected>
 
         <Stack.Protected guard={!!session}>
-          <Stack.Screen name="notifications" options={{ presentation: 'modal' }} />
+          <Stack.Screen
+            name="notifications"
+            options={{ presentation: 'modal' }}
+          />
           <Stack.Screen name="password" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="stories" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
+          <Stack.Screen
+            name="stories"
+            options={{
+              presentation: 'fullScreenModal',
+              animation: 'fade',
+              contentStyle: { backgroundColor: '#000' },
+            }}
+          />
           <Stack.Screen name="news/index" />
           <Stack.Screen name="news/[id]" />
           <Stack.Screen name="learn/homework/index" />
@@ -79,7 +95,13 @@ function Root() {
         <Stack.Protected guard={role === 'student' || role === 'parent'}>
           <Stack.Screen name="learn/index" />
           <Stack.Screen name="learn/unit/[id]" />
-          <Stack.Screen name="learn/exercise/[id]" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen
+            name="learn/exercise/[id]"
+            options={{
+              presentation: 'fullScreenModal',
+              animation: 'slide_from_bottom',
+            }}
+          />
           <Stack.Screen name="learn/market" />
           <Stack.Screen name="exams/index" />
         </Stack.Protected>
@@ -97,18 +119,24 @@ function Root() {
     </ChildProvider>
   );
   // Keyed by session so a new sign-in reads its own center's switch.
-  return role === 'student' ? <StudentLang key={session ? 'in' : 'out'}>{tree}</StudentLang> : tree;
+  return role === 'student' ? (
+    <StudentLang key={session ? 'in' : 'out'}>{tree}</StudentLang>
+  ) : (
+    tree
+  );
 }
 
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <AuthProvider fallbackRole={VARIANT === 'all' ? 'student' : VARIANT}>
-          <StatusBar style="dark" />
-          <Root />
-        </AuthProvider>
-      </SafeAreaProvider>
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <AuthProvider fallbackRole={VARIANT === 'all' ? 'student' : VARIANT}>
+            <StatusBar style="dark" />
+            <Root />
+          </AuthProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

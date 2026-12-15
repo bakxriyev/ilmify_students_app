@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 495 600"><defs><mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="495" height="600">
+<rect width="495" height="600" fill="#fff"/>
+<rect x="0" y="-72" width="300" height="144" fill="#000" transform="translate(251 396.5) rotate(135)"/></mask></defs>
+<g fill="#0E1530"><path d="M22,117 L246,3 L491,117 L400,160 L400,196 A244,244 0 0 0 108,196 L108,158 Z"/><path d="M13,117 h4 v64 h-4 Z M4,186 a11,11 0 1 0 22,0 a11,11 0 1 0 -22,0 Z M12,197 h6 l5,19 h-16 Z"/>
+<path fill-rule="evenodd" mask="url(#gap)" d="M52.5,396.5 a198.5,198.5 0 1 0 397,0 a198.5,198.5 0 1 0 -397,0 Z M92.5,396.5 a158.5,158.5 0 1 1 317,0 a158.5,158.5 0 1 1 -317,0 Z"/>
+<path fill-rule="evenodd" d="M157.5,396.5 a93.5,93.5 0 1 0 187,0 a93.5,93.5 0 1 0 -187,0 Z M196.5,396.5 a54.5,54.5 0 1 1 109,0 a54.5,54.5 0 1 1 -109,0 Z"/>
+<rect x="70" y="-25.5" width="134" height="51" transform="translate(251 396.5) rotate(135)"/></g></svg>
