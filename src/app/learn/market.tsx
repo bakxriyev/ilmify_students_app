@@ -7,6 +7,7 @@ import { coinsApi, ddmm, mediaUrl, type Product } from '@/lib/lms';
 import { useLoad } from '@/lib/use-load';
 import { ChildPicker } from '@/features/parent/ChildPicker';
 import { Card, Chips, notify, Sheet, useInTab, useLearner } from '@/features/learn/shared';
+import { RankingBoard } from '@/features/learner/Ranking';
 import { Icon } from '@/ui/Icon';
 import { Avatar, Button, Empty, ErrorBox, Loading, Pill, Row, Screen, Segmented, Tap } from '@/ui/kit';
 import { C, R, S, T } from '@/ui/theme';
@@ -19,7 +20,7 @@ export default function Market() {
   const learner = useLearner();
   const inTab = useInTab();
   const [tab, setTab] = useState<Tab>('shop');
-  const me = useLoad(() => coinsApi.me(learner.studentId), [learner.studentId, learner.ready]);
+  const me = useLoad(() => (learner.ready ? coinsApi.me(learner.studentId) : new Promise<never>(() => {})), [learner.studentId, learner.ready]);
   const bal = me.data?.balance ?? 0;
   return (
     <Screen
@@ -36,10 +37,10 @@ export default function Market() {
       onRefresh={me.refresh}>
       <ChildPicker />
       <Segmented value={tab} onChange={setTab} items={[{ key: 'shop', label: t('Do‘kon') }, { key: 'orders', label: t('Buyurtma') }, { key: 'top', label: t('Reyting') }, { key: 'history', label: t('Tarix') }]} />
-      {tab === 'shop' ? <Shop studentId={learner.studentId} balance={bal} onBought={me.reload} /> : null}
-      {tab === 'orders' ? <Orders studentId={learner.studentId} /> : null}
-      {tab === 'top' ? <Top me={learner.studentId} /> : null}
-      {tab === 'history' ? (
+      {learner.ready && tab === 'shop' ? <Shop studentId={learner.studentId} balance={bal} onBought={me.reload} /> : null}
+      {learner.ready && tab === 'orders' ? <Orders studentId={learner.studentId} /> : null}
+      {learner.ready && tab === 'top' ? <RankingBoard studentId={learner.studentId} /> : null}
+      {learner.ready && tab === 'history' ? (
         me.loading ? <Loading /> : !me.data?.history.length ? <Empty icon="history" title={t('Hali coin harakati yo‘q')} /> : (
           <Card pad={S.sm}>
             {me.data.history.map((h, i, arr) => (
@@ -153,37 +154,6 @@ function Orders({ studentId }: { studentId?: string }) {
         />
       ))}
     </Card>
-  );
-}
-
-function Top({ me }: { me?: string }) {
-  const { user } = useAuth();
-  const [scope, setScope] = useState<'group' | 'branch'>('group');
-  const q = useLoad(() => coinsApi.leaderboard(scope), [scope]);
-  const mine = Number(me ?? user?.id);
-  return (
-    <>
-      <Chips value={scope} items={[{ key: 'group', label: t('Guruhim') }, { key: 'branch', label: t('Filial') }]} onChange={setScope} />
-      {q.loading ? <Loading /> : !q.data?.length ? <Empty icon="trophy" title={t('Reyting bo‘sh')} /> : (
-        <Card pad={S.sm}>
-          {q.data.map((r, i, arr) => (
-            <Row
-              key={r.student_id}
-              last={i === arr.length - 1}
-              left={
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm }}>
-                  <Text style={[T.num, { width: 26, textAlign: 'center', fontSize: 15, color: r.rank <= 3 ? C.warn : C.ink3 }]}>{r.rank}</Text>
-                  <Avatar uri={mediaUrl(r.image)} person={{ first_name: r.name }} size={36} />
-                </View>
-              }
-              title={r.student_id === mine ? `${r.name} (siz)` : r.name}
-              titleStyle={r.student_id === mine ? { color: C.warn } : undefined}
-              right={<Text style={[T.num, { fontSize: 16 }]}>{coin(r.coins)}</Text>}
-            />
-          ))}
-        </Card>
-      )}
-    </>
   );
 }
 

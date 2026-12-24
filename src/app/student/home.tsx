@@ -6,9 +6,8 @@ import { useLoad } from '@/lib/use-load';
 import { loadOverview, OverviewBlocks } from '@/features/learner/views';
 import { NewsStrip } from '@/features/shared/NewsStrip';
 import { StoriesRow } from '@/features/shared/Stories';
-import { LearnStrip } from '@/features/learn/shared';
+import { Services } from '@/features/home/Services';
 import { SurveyCard } from '@/features/survey/shared';
-import { StudentTiles } from '@/features/support/shared';
 import { feedApi, loadStories } from '@/lib/feed';
 import { useUnread } from '@/features/shared/notices';
 import { HeaderActions } from '@/features/chat/HeaderActions';
@@ -38,14 +37,13 @@ export default function StudentHome() {
         <>
           <StoriesRow />
           <SurveyCard />
-          <StudentTiles />
-          <LearnStrip />
           <OverviewBlocks
             student={q.data.student}
             data={q.data.overview}
             loading={false}
             error={null}
             onRetry={q.reload}
+            services={<Services />}
             paymentsHref={() => router.push('/payments' as never)}
           />
           <NewsStrip items={q.data.news} />

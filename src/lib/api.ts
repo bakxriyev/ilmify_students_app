@@ -213,14 +213,6 @@ export interface Notice {
 /** A center's news post; see lib/feed. */
 export type { News as NewsItem } from './feed';
 
-export interface LeaderRow {
-  student_id?: string | number;
-  coins?: number;
-  scores?: number;
-  student?: { id: string; first_name: string; last_name: string; photo: string | null };
-  [k: string]: unknown;
-}
-
 /* --------------------------------------------------------------- session */
 
 const KEY = 'ilmify.session.v1';
@@ -429,10 +421,6 @@ export const api = {
   checkOut: (latitude: number, longitude: number) =>
     request<CheckRecord>('/teacher-attendance/check-out', { method: 'POST', body: { latitude, longitude } }),
 
-  /* coins */
-  coins: (studentId: ID) => request<{ coins: number; scores: number }>(`/student-coins/balance/${studentId}`),
-  leaderboard: () => request<LeaderRow[]>('/student-coins/leaderboard'),
-
   /* feed */
   news: () => request<import('./feed').News[]>('/news').catch(() => [] as import('./feed').News[]),
   notices: (userId: ID, role: Role) =>
@@ -447,5 +435,6 @@ export function fileUrl(name: string | null | undefined, folder: string): string
   if (!name) return undefined;
   if (/^https?:\/\//.test(name)) return name;
   if (name.startsWith('/')) return `${API_URL}${name}`;
+  if (name.startsWith('uploads/')) return `${API_URL}/${name}`;
   return `${API_URL}/uploads/${folder}/${name}`;
 }

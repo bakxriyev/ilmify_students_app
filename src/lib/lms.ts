@@ -7,7 +7,7 @@ import { request } from './api';
 export const mediaUrl = (p?: string | null) => (p ? (/^https?:/.test(p) ? p : `${API_URL}/${p.replace(/^\//, '')}`) : undefined);
 
 export type HomeworkMode = 'off' | 'simple' | 'units';
-export interface Features { coins: boolean; online_payments: boolean; cd_mock: boolean; english_ui?: boolean; speaking?: boolean; speaking_on?: boolean; teacher_survey?: boolean; referral?: boolean; support_booking?: boolean; homework_mode: HomeworkMode; unit_coins: number; unlock_percent: number; branches?: { id: number | string; name: string }[] }
+export interface Features { coins: boolean; online_payments: boolean; cd_mock: boolean; english_ui?: boolean; speaking?: boolean; speaking_on?: boolean; teacher_survey?: boolean; referral?: boolean; support_booking?: boolean; instagram?: string | null; homework_mode: HomeworkMode; unit_coins: number; unlock_percent: number; branches?: { id: number | string; name: string }[] }
 
 /** The branch a group belongs to, by name; empty until the server lists the center's branches. */
 export const branchName = (f: Features | null, g?: { branch_id?: string | number | null } | null) =>
@@ -152,14 +152,22 @@ export interface CoinsMe {
   ranks: { branch?: { rank: number; total: number }; group?: { rank: number; total: number } } | null;
   history: { id: number; delta: number; reason: string; type: string; created_at: string }[];
 }
-export interface Leader { rank: number; student_id: number; name: string; image: string | null; coins: number }
+export type RankScope = 'all' | 'branch' | 'group';
+export interface RankRow { place: number | null; student_id: number; first_name: string; last_name: string; photo: string | null; group: string; score: number; me: boolean }
+export interface Ranking {
+  scope: RankScope; branch_id: number | null; group_id: number | null; total: number;
+  branches: { id: number; name: string; mine: boolean }[];
+  groups: { id: number; name: string }[];
+  me: (Partial<RankRow> & { place: number | null; score: number; listed: boolean; balance: number }) | null;
+  items: RankRow[];
+}
 
 export const coinsApi = {
   me: (studentId?: number | string) => request<CoinsMe>(`/coins/me${q(sid(studentId))}`),
   market: (studentId?: number | string) => request<{ enabled: boolean; balance: number; categories: string[]; products: Product[] }>(`/coins/market${q(sid(studentId))}`),
   buy: (productId: number, studentId?: number | string) => request<Order>('/coins/market/buy', { method: 'POST', body: { product_id: productId, ...sid(studentId) } }),
   orders: (studentId?: number | string) => request<Order[]>(`/coins/orders${q(sid(studentId))}`),
-  leaderboard: (scope: 'group' | 'branch') => request<Leader[]>(`/coins/leaderboard${q({ scope })}`),
+  ranking: (o: { scope: RankScope; branch_id?: number; group_id?: number }, studentId?: number | string) => request<Ranking>(`/coins/ranking${q({ ...o, ...sid(studentId) })}`),
   grant: (studentId: number, amount: number, reason: string) => request<{ balance: number }>('/coins/grant', { method: 'POST', body: { student_id: studentId, amount, reason } }),
 };
 

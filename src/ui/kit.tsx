@@ -289,12 +289,13 @@ export function IconButton({ icon, onPress, label, badge }: { icon: IconName; on
 
 export function Avatar({ uri, person, size = 44, ring }: { uri?: string; person?: { first_name?: string; last_name?: string } | null; size?: number; ring?: boolean }) {
   const accent = useAccent();
-  const [failed, setFailed] = useState(false);
+  // Remembers which picture failed, so a new one is tried again.
+  const [failed, setFailed] = useState<string>();
   const box = { width: size, height: size, borderRadius: size / 2 };
   return (
     <View style={[box, styles.avatar, { backgroundColor: accent.soft }, ring && { borderWidth: 2, borderColor: '#fff' }]}>
-      {uri && !failed ? (
-        <Image source={{ uri }} style={box} contentFit="cover" onError={() => setFailed(true)} transition={180} />
+      {uri && failed !== uri ? (
+        <Image source={{ uri }} style={box} contentFit="cover" onError={() => setFailed(uri)} transition={180} />
       ) : (
         <Text style={{ color: accent.deep, fontWeight: '700', fontSize: size * 0.36 }}>{initials(person)}</Text>
       )}
@@ -441,15 +442,17 @@ export function Loading() {
 export function Stat({ label, value, suffix, tone, icon, style, hint }: { label: string; value: string | number; suffix?: string; tone?: string; icon?: IconName; style?: StyleProp<ViewStyle>; hint?: string }) {
   const accent = useAccent();
   const color = tone ?? accent.deep;
+  // A long sum starts smaller; anything still too long shrinks to its line.
+  const long = `${value}${suffix ?? ''}`.length > 9;
   return (
     <Glass style={[styles.stat, style]}>
       <View style={styles.statHead}>
         {icon ? <Icon name={icon} size={15} color={color} /> : null}
         <Text style={T.small} numberOfLines={1}>{t(label)}</Text>
       </View>
-      <Text style={[T.num, { fontSize: 28, lineHeight: 32, color }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[T.num, { fontSize: long ? 23 : 28, lineHeight: 32, color }]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
-        {suffix ? <Text style={{ fontSize: 15, fontWeight: '700' }}>{suffix}</Text> : null}
+        {suffix ? <Text style={{ fontSize: long ? 13 : 15, fontWeight: '700' }}>{suffix}</Text> : null}
       </Text>
       {hint ? <Text style={T.tiny} numberOfLines={2}>{t(hint)}</Text> : null}
     </Glass>

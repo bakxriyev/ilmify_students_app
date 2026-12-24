@@ -35,7 +35,9 @@ const PHOTO_MS = 6000;
  */
 export default function StoriesScreen() {
   const { start } = useLocalSearchParams<{ start?: string }>();
-  const { stories } = useStories();
+  const { stories: all } = useStories();
+  // Instagram posts open on a screen of their own.
+  const stories = useMemo(() => all?.filter((s) => !s.instagram) ?? null, [all]);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   // The order is fixed when the viewer opens, so watching a story never reshuffles it.

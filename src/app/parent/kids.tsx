@@ -10,7 +10,7 @@ import { ChildPicker } from '@/features/parent/ChildPicker';
 import { useChild } from '@/features/parent/child-context';
 import { NewsStrip } from '@/features/shared/NewsStrip';
 import { StoriesRow } from '@/features/shared/Stories';
-import { LearnStrip } from '@/features/learn/shared';
+import { Services } from '@/features/home/Services';
 import { loadStories } from '@/lib/feed';
 import { useUnread } from '@/features/shared/notices';
 import { Glass } from '@/ui/Glass';
@@ -60,10 +60,10 @@ export default function Kids() {
             loading={q.loading}
             error={q.error}
             onRetry={q.reload}
+            services={<Services />}
             paymentsHref={() => router.push('/payments' as never)}
           />
           {q.data ? <StoriesRow /> : null}
-          {q.data ? <LearnStrip /> : null}
           {q.data ? <NewsStrip items={q.data.news} /> : null}
         </>
       )}

@@ -81,13 +81,15 @@ export async function loadOverview(s: Student): Promise<Overview> {
 }
 
 /** Everything a student (or a parent about a child) needs at a glance. */
-export function OverviewBlocks({ student, data, loading, error, onRetry, paymentsHref }: {
+export function OverviewBlocks({ student, data, loading, error, onRetry, paymentsHref, services }: {
   student: Student;
   data?: Overview;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
   paymentsHref?: () => void;
+  /** The services block: right after the next lesson and the two numbers. */
+  services?: ReactNode;
 }) {
   if (loading) return <Loading />;
   if (error && !data) return <ErrorBox message={error} onRetry={onRetry} />;
@@ -96,7 +98,7 @@ export function OverviewBlocks({ student, data, loading, error, onRetry, payment
   const links = activeLinks(student);
   if (!links.length) {
     const last = historyLinks(student)[0];
-    return last?.left_date ? (
+    return <>{last?.left_date ? (
       <Empty
         icon="door"
         title={tr('Hozir guruhda o‘qimaydi')}
@@ -104,40 +106,44 @@ export function OverviewBlocks({ student, data, loading, error, onRetry, payment
       />
     ) : (
       <Empty icon="school" title={tr('Hozircha guruh yo‘q')} text={tr('Guruhga qo‘shilgandan keyin darslar jadvali shu yerda chiqadi.')} />
-    );
+    )}{services}</>;
   }
 
   const marks = data.grids.flatMap((g) => monthMarks(g.grid, student.id, g.joined));
   const t = tally(marks);
   const debt = data.debts?.total_debt ?? 0;
   const absences = marks.filter((m) => m.mark === 'absent').slice(-3).reverse();
-  const group = links[0].group as Group;
 
   return (
     <>
       <LessonHero lesson={data.next[0]} later={data.next.slice(1, 3)} />
 
       <View style={styles.statsRow}>
-        <Stat
-          style={{ flex: 1 }}
-          icon="checkCircle"
-          label={tr('Davomat')}
-          hint={t.percent === null ? tr('hali belgilanmagan') : `${monthTitle(new Date()).split(' ')[0]}: ${tr('{a}/{b} dars', { a: t.present, b: t.present + t.absent })}`}
-          value={t.percent === null ? '—' : t.percent}
-          suffix={t.percent === null ? undefined : '%'}
-          tone={t.percent === null ? C.ink3 : t.percent >= 80 ? C.present : t.percent >= 60 ? C.warn : C.absent}
-        />
-        <Tap style={{ flex: 1 }} onPress={paymentsHref} disabled={!paymentsHref} accessibilityRole="button" accessibilityLabel={tr('To‘lovlar')}>
+        <View style={{ flex: 1 }}>
           <Stat
-            icon="wallet"
-            label={debt > 0 ? tr('Qarzdorlik') : tr('To‘lov')}
-            value={debt > 0 ? money(debt) : tr('To‘langan')}
-            suffix={debt > 0 ? ` ${tr('so‘m')}` : undefined}
-            hint={debt > 0 ? tr('{n} oy uchun', { n: data.debts?.debts.length ?? 0 }) : tr('qarz yo‘q')}
-            tone={debt > 0 ? C.absent : C.present}
+            icon="checkCircle"
+            label={tr('Davomat')}
+            hint={t.percent === null ? tr('hali belgilanmagan') : `${monthTitle(new Date()).split(' ')[0]}: ${tr('{a}/{b} dars', { a: t.present, b: t.present + t.absent })}`}
+            value={t.percent === null ? '—' : t.percent}
+            suffix={t.percent === null ? undefined : '%'}
+            tone={t.percent === null ? C.ink3 : t.percent >= 80 ? C.present : t.percent >= 60 ? C.warn : C.absent}
           />
-        </Tap>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Tap onPress={paymentsHref} disabled={!paymentsHref} accessibilityRole="button" accessibilityLabel={tr('To‘lovlar')}>
+            <Stat
+              icon="wallet"
+              label={debt > 0 ? tr('Qarzdorlik') : tr('To‘lov')}
+              value={debt > 0 ? money(debt) : tr('To‘langan')}
+              suffix={debt > 0 ? ` ${tr('so‘m')}` : undefined}
+              hint={debt > 0 ? tr('{n} oy uchun', { n: data.debts?.debts.length ?? 0 }) : tr('qarz yo‘q')}
+              tone={debt > 0 ? C.absent : C.present}
+            />
+          </Tap>
+        </View>
       </View>
+
+      {services}
 
       <GroupsCard student={student} />
 
@@ -158,7 +164,7 @@ export function OverviewBlocks({ student, data, loading, error, onRetry, payment
         </Section>
       ) : null}
 
-      <TeachersCard group={group} />
+      <TeachersCard groups={links.map((l) => l.group as Group)} />
     </>
   );
 }
@@ -217,23 +223,29 @@ export function LessonHero({ lesson, later = [] }: { lesson?: UpcomingLesson; la
 
 /* ------------------------------------------------------------- teachers */
 
-export function TeachersCard({ group }: { group?: Group | null }) {
+export function TeachersCard({ groups }: { groups: Group[] }) {
   const { accent } = useAuth();
-  const people = [
-    group?.mainTeacher ? { t: group.mainTeacher, role: tr('Asosiy ustoz') } : null,
-    group?.supportTeacher ? { t: group.supportTeacher, role: tr('Yordamchi ustoz') } : null,
-  ].filter(Boolean) as { t: NonNullable<Group['mainTeacher']>; role: string }[];
+  // Every group's teachers; one who teaches two of the groups stands once, with both names.
+  const people: { p: NonNullable<Group['mainTeacher']>; role: string; groups: string[] }[] = [];
+  for (const g of groups) {
+    for (const [p, role] of [[g.mainTeacher, tr('Asosiy ustoz')], [g.supportTeacher, tr('Yordamchi ustoz')]] as const) {
+      if (!p) continue;
+      const known = people.find((x) => String(x.p.id) === String(p.id));
+      if (!known) people.push({ p, role, groups: [g.name] });
+      else if (!known.groups.includes(g.name)) known.groups.push(g.name);
+    }
+  }
   if (!people.length) return null;
   return (
     <Section title={tr('Ustozlar')}>
       <Glass style={{ paddingHorizontal: S.lg }}>
-        {people.map(({ t, role }, i) => (
+        {people.map(({ p: t, role, groups: names }, i) => (
           <Row
             key={t.id}
             last={i === people.length - 1}
             left={<Avatar uri={fileUrl(t.photo, 'teachers')} person={t} />}
             title={fullName(t)}
-            subtitle={`${tr(role)} · ${group?.name ?? ''}`}
+            subtitle={`${role} · ${names.join(', ')}`}
             right={
               t.phone_number ? (
                 <Tap

@@ -8,6 +8,8 @@ import { Icon } from '@/ui/Icon';
 import { haptic, Section, Tap, useAccent } from '@/ui/kit';
 import { S, T } from '@/ui/theme';
 import { t } from '@/lib/i18n';
+import { useFeatures } from '@/lib/lms';
+import { InstagramCard } from '@/features/instagram/shared';
 
 export function openNews(n: News) {
   haptic.tap();
@@ -17,7 +19,8 @@ export function openNews(n: News) {
 /** The center's latest news as a horizontal shelf; hidden when there is none. */
 export function NewsStrip({ items }: { items: News[] }) {
   const accent = useAccent();
-  if (!items?.length) return null;
+  const name = useFeatures()?.instagram;
+  if (!items?.length) return name ? <Section title={t('Yangiliklar')}><InstagramCard name={name} /></Section> : null;
   return (
     <Section
       title={t('Yangiliklar')}
@@ -64,6 +67,7 @@ export function NewsStrip({ items }: { items: News[] }) {
           );
         })}
       </ScrollView>
+      {name ? <InstagramCard name={name} /> : null}
     </Section>
   );
 }

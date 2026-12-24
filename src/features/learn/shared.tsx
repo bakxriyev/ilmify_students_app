@@ -6,7 +6,7 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { hasSpeaking, useFeatures } from '@/lib/lms';
+import { useFeatures } from '@/lib/lms';
 import { useChild } from '@/features/parent/child-context';
 import { Glass } from '@/ui/Glass';
 import { Icon, type IconName } from '@/ui/Icon';
@@ -33,20 +33,14 @@ export function useLearner() {
 
 type Tile = { href: string; label: string; hint: string; icon: IconName; color: string; bg: string };
 
-/** Entry tiles for the sections the super admin switched on for this center. */
+/** The teacher's way to homework, the journal and answers to check. Students have `Services`. */
 export function LearnStrip() {
   const f = useFeatures();
-  const { role } = useAuth();
   if (!f) return null;
   const tiles: Tile[] = [];
-  const teacher = role === 'teacher';
-  if (f.homework_mode === 'units' && !teacher) tiles.push({ href: '/learn', label: t('Darslar'), hint: t('Unitlar'), icon: 'layers', color: '#2F5BFF', bg: '#E6ECFF' });
-  if (f.homework_mode === 'simple') tiles.push({ href: '/learn/homework', label: t('Uy vazifasi'), hint: teacher ? t('Berish, baholash') : t('Topshirish'), icon: 'homework', color: '#7C4DFF', bg: '#EFE8FF' });
-  if (f.homework_mode !== 'off') tiles.push({ href: '/learn/journal', label: t('Jurnal'), hint: t('Baholar'), icon: 'table', color: '#0EA597', bg: '#DDF6F2' });
-  if (teacher && f.homework_mode === 'units') tiles.push({ href: '/learn/reviews', label: t('Tekshirish'), hint: 'Javoblar', icon: 'mic', color: '#E5384F', bg: '#FDE3E7' });
-  if (f.coins && !teacher) tiles.push({ href: '/learn/market', label: t('Coin market'), hint: t('Sovg‘alar'), icon: 'bag', color: '#D98A00', bg: '#FFF1D6' });
-  if (role === 'student' && hasSpeaking(f)) tiles.push({ href: '/speaking', label: 'Speaking', hint: t('Jonli suhbat'), icon: 'mic', color: '#B0461A', bg: '#FFE7DA' });
-  if (role === 'student') tiles.push({ href: '/live-map', label: t('Xarita'), hint: t('Kim qayerda'), icon: 'map', color: '#2F5BFF', bg: '#E6ECFF' });
+  if (f.homework_mode === 'simple') tiles.push({ href: '/learn/homework', label: 'Uy vazifasi', hint: 'Berish, baholash', icon: 'homework', color: '#7C4DFF', bg: '#EFE8FF' });
+  if (f.homework_mode !== 'off') tiles.push({ href: '/learn/journal', label: 'Jurnal', hint: 'Baholar', icon: 'table', color: '#0EA597', bg: '#DDF6F2' });
+  if (f.homework_mode === 'units') tiles.push({ href: '/learn/reviews', label: 'Tekshirish', hint: 'Javoblar', icon: 'mic', color: '#E5384F', bg: '#FDE3E7' });
   if (!tiles.length) return null;
   return (
     <View style={styles.grid}>

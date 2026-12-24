@@ -10,14 +10,18 @@ import { Icon } from '@/ui/Icon';
 import { Empty, ErrorBox, Loading, Screen, Tap, useAccent } from '@/ui/kit';
 import { S, T } from '@/ui/theme';
 import { t } from '@/lib/i18n';
+import { useFeatures } from '@/lib/lms';
+import { InstagramCard } from '@/features/instagram/shared';
 
 /** Every news post from the reader's own center, newest first. */
 export default function NewsList() {
   const accent = useAccent();
   const q = useLoad(() => feedApi.news(), []);
+  const name = useFeatures()?.instagram;
 
   return (
     <Screen back title={t('Yangiliklar')} subtitle={t('O‘quv markazingizdan')} refreshing={q.refreshing} onRefresh={q.refresh}>
+      {name ? <InstagramCard name={name} /> : null}
       {q.loading ? (
         <Loading />
       ) : q.error && !q.data ? (

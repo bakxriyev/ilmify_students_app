@@ -21,6 +21,8 @@ export interface Story {
   description?: string | null;
   media_url: string;
   media_type: 'image' | 'video';
+  /** `p/CODE` or `reel/CODE`: an Instagram post, shown in Instagram's own frame. */
+  instagram?: string | null;
   likes: number;
   views: number;
   created_at: string;
@@ -39,7 +41,7 @@ export const newsDate = (n: News) => n.news_date || n.created_at || n.createdAt 
 export const feedApi = {
   news: () => request<News[]>('/news'),
   newsOne: (id: number | string) => request<News>(`/news/${id}`),
-  stories: () => request<Story[]>('/stories'),
+  stories: () => request<Story[]>('/stories?ig=1'),
   view: (id: number) => request<{ views: number }>(`/stories/${id}/view`, { method: 'POST' }),
   like: (id: number, on: boolean) => request<{ likes: number; liked: boolean }>(`/stories/${id}/${on ? 'like' : 'unlike'}`, { method: 'POST' }),
 };

@@ -103,6 +103,7 @@ function Root() {
               contentStyle: { backgroundColor: '#000' },
             }}
           />
+          <Stack.Screen name="instagram" />
           <Stack.Screen name="news/index" />
           <Stack.Screen name="news/[id]" />
           <Stack.Screen name="learn/homework/index" />

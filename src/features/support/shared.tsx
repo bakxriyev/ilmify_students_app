@@ -9,7 +9,6 @@ import { fromKey, monthInText, monthNames, relativeDay, weekday } from '@/lib/fo
 import { t } from '@/lib/i18n';
 import { useFeatures } from '@/lib/lms';
 import { useLoad } from '@/lib/use-load';
-import { referralApi, rewardMark } from '@/features/referral/shared';
 import { Glass } from '@/ui/Glass';
 import { Icon, type IconName } from '@/ui/Icon';
 import { haptic, IconTile, Tap, type Tone } from '@/ui/kit';
@@ -194,31 +193,11 @@ function Card({ icon, title, text, onPress, color, bg }: { icon: IconName; title
   );
 }
 
-/** On the student's home: the nearest booking (or a way to make one) and the invitation. */
-export function StudentTiles() {
-  const f = useFeatures();
-  const s = useLive<Mine>('/support-booking/me', !!f?.support_booking, 60_000).data;
-  const r = useLoad(() => (f?.referral ? referralApi.me() : Promise.resolve(null)), [!!f?.referral], 60_000).data;
-  if (!f?.support_booking && !f?.referral) return null;
-  const next = s?.enabled ? s.bookings.filter(isOpen).sort(byStart)[0] : undefined;
-  const ok = next?.status === 'accepted';
-  return (
-    <View style={{ gap: S.md }}>
-      {f.support_booking ? (
-        <Card
-          icon="booking"
-          color={ok ? C.present : undefined}
-          bg={ok ? C.presentSoft : undefined}
-          title={next ? `${relativeDay(next.day)}, ${next.start}` : t('Support ustozga yozilish')}
-          text={next ? `${next.teacher.name}, ${t(STATUS[next.status].label).toLowerCase()}` : t('Bo‘sh vaqtni o‘zingiz tanlaysiz')}
-          onPress={() => router.push('/support' as never)}
-        />
-      ) : null}
-      {f.referral ? (
-        <Card icon="invite" title={t('Do‘stni taklif qilish')} text={r?.enabled ? t('Mukofot: {r}', { r: rewardMark(r.reward) }) : t('O‘z havolangiz bilan')} onPress={() => router.push('/referral' as never)} />
-      ) : null}
-    </View>
-  );
+/** The student's nearest booking in a line, for the home screen; null when there is none. */
+export function useNextBooking(on: boolean) {
+  const d = useLive<Mine>('/support-booking/me', on, 60_000).data;
+  const next = d?.enabled ? d.bookings.filter(isOpen).sort(byStart)[0] : undefined;
+  return next ? `${relativeDay(next.day)}, ${next.start}. ${t(STATUS[next.status].label)}` : null;
 }
 
 /** On the teacher's home: requests waiting for an answer, or the nearest accepted booking. */

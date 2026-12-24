@@ -15,6 +15,8 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Avatar, haptic, IconTile, Row, Screen, Section } from '@/ui/kit';
 import { C, S, T } from '@/ui/theme';
 import { t } from '@/lib/i18n';
+import { ServiceMark } from '@/features/home/Services';
+import type { ServiceKey } from '@/features/home/service-look';
 
 export function confirm(title: string, message: string, ok: string, onOk: () => void) {
   if (Platform.OS === 'web') {
@@ -27,13 +29,13 @@ export function confirm(title: string, message: string, ok: string, onOk: () => 
   ]);
 }
 
-export function MenuRow({ icon, title, subtitle, onPress, last, danger }: { icon: IconName; title: string; subtitle?: string; onPress: () => void; last?: boolean; danger?: boolean }) {
+export function MenuRow({ icon, title, subtitle, onPress, last, danger, service }: { icon: IconName; /** Shows the service's own colour and object instead of the icon. */ service?: ServiceKey; title: string; subtitle?: string; onPress: () => void; last?: boolean; danger?: boolean }) {
   const { accent } = useAuth();
   return (
     <Row
       onPress={onPress}
       last={last}
-      left={<IconTile icon={icon} color={danger ? C.absent : accent.deep} bg={danger ? C.absentSoft : accent.soft} size={36} />}
+      left={service ? <ServiceMark service={service} size={36} /> : <IconTile icon={icon} color={danger ? C.absent : accent.deep} bg={danger ? C.absentSoft : accent.soft} size={36} />}
       title={t(title)}
       titleStyle={danger ? { color: C.absent } : undefined}
       subtitle={subtitle ? t(subtitle) : undefined}

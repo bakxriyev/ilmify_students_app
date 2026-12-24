@@ -9,6 +9,8 @@ import { Icon } from '@/ui/Icon';
 import { haptic, useAccent } from '@/ui/kit';
 import { C, S } from '@/ui/theme';
 import { t } from '@/lib/i18n';
+import { useFeatures } from '@/lib/lms';
+import { IG_COLORS, IgMark, openInstagram } from '@/features/instagram/shared';
 
 const SIZE = 68;
 
@@ -19,9 +21,11 @@ const SIZE = 68;
 export function StoriesRow() {
   const { stories } = useStories();
   const accent = useAccent();
-  if (!stories?.length) return null;
+  const name = useFeatures()?.instagram;
+  if (!stories?.length && !name) return null;
 
   const open = (s: Story) => {
+    if (s.instagram) return openInstagram({ post: s.instagram, id: s.id, title: s.title });
     haptic.tap();
     router.push({ pathname: '/stories', params: { start: String(s.id) } });
   };
@@ -36,9 +40,19 @@ export function StoriesRow() {
         contentContainerStyle={{ paddingHorizontal: S.md, gap: S.sm }}
         accessibilityRole="list"
         accessibilityLabel={t('Storylar')}>
-        {stories.map((s) => {
-          const video = s.media_type === 'video';
-          const thumb = video ? centerLogo(s.center_logo) : storyMedia(s);
+        {name ? (
+          <Pressable onPress={() => openInstagram({ name })} style={({ pressed }) => [styles.item, pressed && { transform: [{ scale: 0.95 }] }]} accessibilityRole="button" accessibilityLabel={t('Instagram postlari')}>
+            <LinearGradient colors={IG_COLORS} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.ring} />
+            <LinearGradient colors={IG_COLORS} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.inner}>
+              <IgMark size={30} />
+            </LinearGradient>
+            <Text style={styles.label} numberOfLines={1}>Instagram</Text>
+          </Pressable>
+        ) : null}
+        {(stories ?? []).map((s) => {
+          const ig = !!s.instagram;
+          const video = ig ? s.instagram!.startsWith('reel/') : s.media_type === 'video';
+          const thumb = ig || video ? centerLogo(s.center_logo) : storyMedia(s);
           return (
             <Pressable
               key={s.id}
@@ -49,16 +63,21 @@ export function StoriesRow() {
               {s.seen ? (
                 <View style={[styles.ring, styles.seenRing]} />
               ) : (
-                <LinearGradient colors={[accent.glow, accent.tint, accent.deep]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.ring} />
+                <LinearGradient colors={ig ? IG_COLORS : [accent.glow, accent.tint, accent.deep]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.ring} />
               )}
               <View style={styles.inner}>
                 {thumb ? <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
-                {video ? (
+                {video && !ig ? (
                   <View style={styles.play}>
                     <Icon name="play" size={12} color="#fff" />
                   </View>
                 ) : null}
               </View>
+              {ig ? (
+                <LinearGradient colors={IG_COLORS} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.badge}>
+                  {video ? <Icon name="play" size={11} color="#fff" /> : <IgMark size={13} />}
+                </LinearGradient>
+              ) : null}
               <Text style={[styles.label, s.seen && { color: C.ink3, fontWeight: '500' }]} numberOfLines={1}>
                 {s.title || s.center_name || 'Story'}
               </Text>
@@ -87,6 +106,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  badge: { position: 'absolute', right: 2, top: SIZE - 20, width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   play: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, fontWeight: '700', color: C.ink, maxWidth: SIZE + 8, textAlign: 'center' },
 });

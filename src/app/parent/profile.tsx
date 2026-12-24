@@ -38,7 +38,7 @@ export default function ParentProfile() {
       {f?.cd_mock ? (
         <Section title={t('Imtihonlar')}>
           <Glass style={{ paddingHorizontal: S.lg }}>
-            <MenuRow icon="quiz" title="IELTS mock" subtitle={t('Farzandingizni yozish va natijalarini ko‘rish')} onPress={() => router.push('/exams')} last />
+            <MenuRow icon="quiz" service="mock" title="IELTS mock" subtitle={t('Farzandingizni yozish va natijalarini ko‘rish')} onPress={() => router.push('/exams')} last />
           </Glass>
         </Section>
       ) : null}

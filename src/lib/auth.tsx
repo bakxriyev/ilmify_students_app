@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { api, session, slimUser, type Session, type User } from './api';
 import type { Role } from './config';
 import { resetStories } from './feed';
@@ -71,6 +72,35 @@ export function AuthProvider({ children, fallbackRole }: { children: ReactNode; 
     session.save(next);
     setS(next);
   }, []);
+
+  // The center may put a photo on the profile or correct a name: seen on the next open, without signing in again.
+  const who = s ? `${s.role}:${s.user.id}` : null;
+  const seenAt = useRef(0);
+  useEffect(() => {
+    if (!who) return;
+    const look = () => {
+      if (Date.now() - seenAt.current < 60_000) return;
+      seenAt.current = Date.now();
+      const cur = session.get();
+      if (!cur || `${cur.role}:${cur.user.id}` !== who) return;
+      const { role, user } = cur;
+      (role === 'student' ? api.student(user.id) : role === 'teacher' ? api.teacher(user.id) : api.parent(user.id)).then(
+        (p) => {
+          const now = session.get();
+          // Signed out, or changed here meanwhile: that is newer.
+          if (!now || `${now.role}:${now.user.id}` !== who || now.user !== user) return;
+          const photo = p.photo ?? null;
+          if ((user.photo ?? null) === photo && user.first_name === p.first_name && user.last_name === p.last_name) return;
+          setUser({ ...user, photo, first_name: p.first_name, last_name: p.last_name } as User);
+        },
+        () => {},
+      );
+    };
+    seenAt.current = 0;
+    look();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && look());
+    return () => sub.remove();
+  }, [who, setUser]);
 
   const value = useMemo<AuthValue>(
     () => ({
