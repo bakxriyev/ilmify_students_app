@@ -22,11 +22,15 @@ export default function Notifications() {
   const unread = list.filter((n) => !n.is_read).length;
 
   const read = (n: Notice) => {
-    setOpen((cur) => (cur === n.id ? null : n.id));
-    if (n.is_read) return;
-    haptic.tap();
-    q.setData(list.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
-    api.readNotice(n.id).catch(() => {});
+    const there = n.link === '/rate' || n.link === '/rating' ? n.link : null;
+    if (!there) setOpen((cur) => (cur === n.id ? null : n.id));
+    if (!n.is_read) {
+      haptic.tap();
+      q.setData(list.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
+      api.readNotice(n.id).catch(() => {});
+    }
+    // The announcement of the teacher questionnaire, or its results: straight to that screen.
+    if (there) router.replace(there as never);
   };
 
   const readAll = () => {

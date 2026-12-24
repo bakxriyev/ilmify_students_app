@@ -6,7 +6,7 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { useFeatures } from '@/lib/lms';
+import { hasSpeaking, useFeatures } from '@/lib/lms';
 import { useChild } from '@/features/parent/child-context';
 import { Glass } from '@/ui/Glass';
 import { Icon, type IconName } from '@/ui/Icon';
@@ -45,6 +45,8 @@ export function LearnStrip() {
   if (f.homework_mode !== 'off') tiles.push({ href: '/learn/journal', label: t('Jurnal'), hint: t('Baholar'), icon: 'table', color: '#0EA597', bg: '#DDF6F2' });
   if (teacher && f.homework_mode === 'units') tiles.push({ href: '/learn/reviews', label: t('Tekshirish'), hint: 'Javoblar', icon: 'mic', color: '#E5384F', bg: '#FDE3E7' });
   if (f.coins && !teacher) tiles.push({ href: '/learn/market', label: t('Coin market'), hint: t('Sovg‘alar'), icon: 'bag', color: '#D98A00', bg: '#FFF1D6' });
+  if (role === 'student' && hasSpeaking(f)) tiles.push({ href: '/speaking', label: 'Speaking', hint: t('Jonli suhbat'), icon: 'mic', color: '#B0461A', bg: '#FFE7DA' });
+  if (role === 'student') tiles.push({ href: '/live-map', label: t('Xarita'), hint: t('Kim qayerda'), icon: 'map', color: '#2F5BFF', bg: '#E6ECFF' });
   if (!tiles.length) return null;
   return (
     <View style={styles.grid}>

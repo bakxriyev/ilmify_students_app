@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { api, fileUrl, type DebtsResponse, type Group, type MonthlyGrid, type Student } from '@/lib/api';
@@ -12,7 +12,9 @@ import {
   fullName,
   money,
   monthTitle,
+  parityLabel,
   relativeDay,
+  roomLabel,
   timeRange,
   weekday,
 } from '@/lib/format';
@@ -39,8 +41,9 @@ import {
 } from '@/ui/kit';
 import { C, R, S, T } from '@/ui/theme';
 import { AttendanceGrid, JournalSwitch, type CellInfo, type GridLesson, type GridPerson, type HwValue, type JournalView } from '@/features/attendance/Grid';
+import { MonthCalendar } from '@/features/attendance/Calendar';
 import type { MarkLesson } from '@/lib/lms';
-import { lms, monthOf, useFeatures } from '@/lib/lms';
+import { branchName, lms, monthOf, useFeatures } from '@/lib/lms';
 import { activeLinks, historyLinks, monthMarks, tally, upcoming, type DayMark, type UpcomingLesson } from './logic';
 import { t as tr } from '@/lib/i18n';
 
@@ -136,6 +139,8 @@ export function OverviewBlocks({ student, data, loading, error, onRetry, payment
         </Tap>
       </View>
 
+      <GroupsCard student={student} />
+
       {absences.length ? (
         <Section title={tr('Qoldirilgan darslar')}>
           <Glass style={{ paddingHorizontal: S.lg }}>
@@ -180,7 +185,7 @@ export function LessonHero({ lesson, later = [] }: { lesson?: UpcomingLesson; la
               {lesson.room?.name ? (
                 <View style={styles.heroChip}>
                   <Icon name="door" size={13} color="#fff" />
-                  <Text style={styles.heroChipText}>{tr('{r}-xona', { r: lesson.room.name })}</Text>
+                  <Text style={styles.heroChipText}>{roomLabel(lesson.room.name)}</Text>
                 </View>
               ) : null}
             </View>
@@ -249,6 +254,70 @@ export function TeachersCard({ group }: { group?: Group | null }) {
         ))}
       </Glass>
     </Section>
+  );
+}
+
+/* --------------------------------------------------------------- groups */
+
+const groupTime = (g: Group) => {
+  const n = new Map<string, number>();
+  for (const l of g.lessons ?? []) {
+    const k = timeRange(l.start_time ?? l.time, l.end_time);
+    if (k) n.set(k, (n.get(k) ?? 0) + 1);
+  }
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+};
+
+/** Every group the learner studies in: its branch, days, time and room. */
+export function GroupsCard({ student }: { student: Student }) {
+  const { accent } = useAuth();
+  const f = useFeatures();
+  const groups = activeLinks(student).map((l) => l.group as Group);
+  if (!groups.length) return null;
+  return (
+    <Section title={groups.length > 1 ? tr('Guruhlar') : tr('Guruh')}>
+      <Glass style={{ paddingHorizontal: S.lg }}>
+        {groups.map((g, i) => {
+          const branch = branchName(f, g);
+          const when = [parityLabel(g.parity), groupTime(g)].filter(Boolean).join(', ');
+          return (
+            <Row
+              key={g.id}
+              last={i === groups.length - 1}
+              left={<IconTile icon="groups" color={accent.deep} bg={accent.soft} size={44} />}
+              title={g.name}
+              subtitle={when || undefined}
+              below={
+                branch || g.room?.name ? (
+                  <>
+                    {branch ? <Pill tone="accent" icon="pin" label={branch} /> : null}
+                    {g.room?.name ? <Pill tone="none" icon="door" label={roomLabel(g.room.name)} /> : null}
+                  </>
+                ) : undefined
+              }
+            />
+          );
+        })}
+      </Glass>
+    </Section>
+  );
+}
+
+/** Which group and branch the month below belongs to. */
+function GroupLine({ group }: { group?: Group | null }) {
+  const { accent } = useAuth();
+  const branch = branchName(useFeatures(), group);
+  if (!group) return null;
+  return (
+    <View style={styles.groupLine}>
+      <Text style={[T.head, { flexShrink: 1 }]} numberOfLines={1}>{group.name}</Text>
+      {branch ? (
+        <View style={styles.branch}>
+          <Icon name="pin" size={13} color={accent.deep} />
+          <Text style={[T.small, { color: accent.deep, fontWeight: '700' }]} numberOfLines={1}>{branch}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -324,6 +393,7 @@ export function AttendanceView({ student, tick = 0 }: { student: Student; tick?:
           </Text>
         </Glass>
       ) : null}
+      <GroupLine group={link?.group} />
       <MonthSwitcher date={month} onChange={setMonth} />
 
       {q.loading ? (
@@ -355,6 +425,8 @@ export function AttendanceView({ student, tick = 0 }: { student: Student; tick?:
               hw={q.data?.hw}
               hwAvg={q.data?.hwAvg}
               units={q.data?.units}
+              calendar={<MonthCalendar key={month.getTime()} month={month} marks={marks} />}
+              alone={!wholeGroup}
             />
           ) : (
             <Empty icon="calendar" title={tr('Bu oyda dars yo‘q')} text={tr('Boshqa oyni tanlab ko‘ring.')} />
@@ -375,7 +447,11 @@ export interface BoardStat { n: number | string; label: string; color: string }
  * card, the ✓ / % switch and one grid. Only the teacher passes onCell / onLesson, and they work in
  * the ✓ (attendance) view only.
  */
-export function JournalBoard({ hwOn, attStats, hwStats, grid, people, hw, hwAvg, units, meId, meLabel, leftDates, onCell, onLesson, lessonStatus }: {
+export function JournalBoard({ hwOn, attStats, hwStats, grid, people, hw, hwAvg, units, meId, meLabel, leftDates, onCell, onLesson, lessonStatus, calendar, alone }: {
+  /** The learner's own month, shown in the ✓ view above the group's table. */
+  calendar?: ReactNode;
+  /** Only the learner's own row is known (a parent, a group already left): the calendar says it all. */
+  alone?: boolean;
   hwOn: boolean;
   attStats: BoardStat[];
   hwStats: BoardStat[];
@@ -410,6 +486,10 @@ export function JournalBoard({ hwOn, attStats, hwStats, grid, people, hw, hwAvg,
           <JournalSwitch value={view} onChange={setView} />
         </View>
       ) : null}
+      {v === 'att' ? calendar : null}
+      {v === 'att' && calendar && alone ? null : (
+        <>
+      {v === 'att' && calendar ? <Text style={T.head}>{tr('Butun guruh')}</Text> : null}
       <AttendanceGrid
         grid={grid}
         people={people}
@@ -424,6 +504,8 @@ export function JournalBoard({ hwOn, attStats, hwStats, grid, people, hw, hwAvg,
         onCell={v === 'att' ? onCell : undefined}
         onLesson={v === 'att' ? onLesson : undefined}
       />
+        </>
+      )}
     </>
   );
 }
@@ -572,6 +654,8 @@ function MonthTile({ m, tone }: { m: number; tone: 'present' | 'absent' | 'warn'
 }
 
 const styles = StyleSheet.create({
+  groupLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: S.md, paddingHorizontal: S.lg, paddingVertical: S.md, borderRadius: R.md, backgroundColor: 'rgba(255,255,255,0.82)' },
+  branch: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   leftNote: { flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingHorizontal: S.lg, paddingVertical: S.md },
   statsRow: { flexDirection: 'row', gap: S.md },
   hero: { borderRadius: R.xl, padding: S.xl, gap: 6, overflow: 'hidden', minHeight: 168 },

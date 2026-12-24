@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeIn, FadeInDown, FadeInRight, ZoomIn } from 'react-native-reanimated';
@@ -8,6 +9,7 @@ import { lms, mediaUrl, SKILL_LABEL, type PlayExercise, type PlayTask } from '@/
 import { useLoad } from '@/lib/use-load';
 import { AudioBar, isAnswered, Speaking, stepsOf, stepView, TaskBody, TaskMedia, Writing, type Answers, type St, type Step } from '@/features/learn/Player';
 import { notify, useLearner } from '@/features/learn/shared';
+import { play, warmSounds } from '@/lib/sound';
 import { Icon } from '@/ui/Icon';
 import { ErrorBox, haptic, Loading } from '@/ui/kit';
 import { C, R, S, T } from '@/ui/theme';
@@ -91,6 +93,10 @@ function Runner({ e, readOnly }: { e: PlayExercise; readOnly: boolean }) {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (!readOnly) warmSounds('pick', 'correct', 'wrong', 'complete', 'coin');
+  }, [readOnly]);
+
   const sub = `Unit ${e.unit.code} · ${SKILL_LABEL[e.skill]}`;
   const step = steps[idx];
   const task = step?.task;
@@ -167,6 +173,7 @@ function Runner({ e, readOnly }: { e: PlayExercise; readOnly: boolean }) {
       setCoinsOn(r.coins_enabled);
       if (ok) haptic.success();
       else haptic.warn();
+      play(ok ? 'correct' : 'wrong');
     } catch (err) {
       notify(err instanceof Error ? err.message : tr('Xatolik'), 'bad');
     } finally {
@@ -202,7 +209,7 @@ function Runner({ e, readOnly }: { e: PlayExercise; readOnly: boolean }) {
   const tint = verdict ? (outcome === 'ok' ? C.presentSoft : C.absentSoft) : '#fff';
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.root} behavior="padding">
       <View style={{ paddingTop: insets.top + S.md }}>
         <TopBar title={e.title} sub={sub} idx={idx} tasks={steps} outcomes={outcomes} unitId={e.unit.id} />
       </View>
@@ -297,6 +304,14 @@ function Result({ e, steps, outcomes, coins, coinsOn, points, onBack, onRetry }:
   const right = graded.filter((s) => outcomes[s.id] === 'ok').length;
   const taskOk = (t: PlayTask) => steps.filter((s) => s.task.id === t.id).every((s) => outcomes[s.id] === 'ok');
   const pct = graded.length ? Math.round((right / graded.length) * 100) : 100;
+  const cheer = pct >= 60;
+  useEffect(() => {
+    // The fanfare is for a result worth one; below that, a quiet sound.
+    play(cheer ? 'complete' : 'pick');
+    // Coins are heard after the chime, as the number appears.
+    const id = coins > 0 ? setTimeout(() => play('coin'), 1150) : undefined;
+    return () => clearTimeout(id);
+  }, [coins, cheer]);
   const medal = pct === 100 ? ['#FFE27A', '#F2B705', '#B87A00'] : pct >= 60 ? ['#F1F3F8', '#B9C0D0', '#7C8499'] : ['#F7C59A', '#D9823F', '#9A4F17'];
   const head = pct === 100 ? tr('Ajoyib!') : pct >= 80 ? tr('Zo‘r natija!') : pct >= 60 ? tr('Yaxshi!') : tr('Yana urinib ko‘ring');
 

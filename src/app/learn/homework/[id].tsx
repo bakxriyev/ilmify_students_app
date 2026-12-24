@@ -1,8 +1,10 @@
+import { play } from '@/lib/sound';
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { ddmm, homework, mediaUrl, type Assignment, type Attachment, type Submission, type UploadFile } from '@/lib/lms';
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/use-load';
@@ -20,7 +22,7 @@ export default function HomeworkDetail() {
   const q = useLoad(() => homework.detail(Number(id), learner.studentId), [id, learner.studentId]);
   const a = q.data;
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Screen back title={a?.title || t('Uy vazifasi')} subtitle={a ? `${a.group_name ?? ''}${a.lesson_date ? ` · ${t('{d} darsi', { d: ddmm(a.lesson_date) })}` : ''}` : undefined} refreshing={q.refreshing} onRefresh={q.refresh}>
         {q.loading ? (
           <Loading />
@@ -116,6 +118,7 @@ function Student({ a, canSubmit, onSent }: { a: Assignment; canSubmit: boolean; 
                 setBusy(true);
                 try {
                   await homework.submit(a.id, text.trim(), files);
+                  play('complete');
                   notify(t('Ustozga yuborildi'), 'ok');
                   setFiles([]);
                   onSent();

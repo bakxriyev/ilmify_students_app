@@ -41,11 +41,11 @@ export interface CellInfo {
   reason?: string;
 }
 
-/** Name column: wider than the day columns so the photo and name read clearly, still leaving days in view. */
-const NAME_W = Math.round(Math.min(228, Math.max(180, Dimensions.get('window').width * 0.46)));
-const COL_W = 46;
-const PCT_W = 52;
-const ROW_H = 60;
+/** Name column: photo and name stay readable, and at least four days show beside it on a small phone. */
+const NAME_W = Math.round(Math.min(220, Math.max(136, Dimensions.get('window').width * 0.38)));
+const COL_W = 44;
+const PCT_W = 50;
+const ROW_H = 56;
 const HEAD_H = 62;
 const DOT = 34;
 
@@ -178,7 +178,7 @@ export function AttendanceGrid({
               return (
                 <View key={r.pid} style={[styles.nameCell, i % 2 === 1 && styles.zebra, mine && { backgroundColor: accent.soft }]}>
                   <Text style={styles.rank}>{i + 1}</Text>
-                  <Avatar uri={fileUrl(r.p.photo, 'students')} person={r.p} size={40} />
+                  <Avatar uri={fileUrl(r.p.photo, 'students')} person={r.p} size={32} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.name, mine && { color: accent.deep }]} numberOfLines={1}>
                       {r.p.first_name}
@@ -486,11 +486,11 @@ const styles = StyleSheet.create({
   dayNum: { fontSize: 16, lineHeight: 19, fontWeight: '800', color: C.ink, fontVariant: ['tabular-nums'] },
   dayName: { fontSize: 10, lineHeight: 12, fontWeight: '600', color: C.ink3 },
   statusDot: { width: 5, height: 5, borderRadius: 3 },
-  nameCell: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: S.sm },
+  nameCell: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 5, paddingRight: 6 },
   zebra: { backgroundColor: 'rgba(14,21,48,0.025)' },
-  rank: { width: 18, textAlign: 'right', fontSize: 11, fontWeight: '700', color: C.ink3, fontVariant: ['tabular-nums'] },
-  name: { fontSize: 15, lineHeight: 19, fontWeight: '700', color: C.ink },
-  surname: { fontSize: 12.5, lineHeight: 16, color: C.ink3 },
+  rank: { width: 15, textAlign: 'right', fontSize: 11, fontWeight: '700', color: C.ink3, fontVariant: ['tabular-nums'] },
+  name: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: C.ink },
+  surname: { fontSize: 12, lineHeight: 16, color: C.ink3 },
   row: { flexDirection: 'row', height: ROW_H },
   cell: { width: COL_W, height: ROW_H, alignItems: 'center', justifyContent: 'center' },
   disc: { alignItems: 'center', justifyContent: 'center' },

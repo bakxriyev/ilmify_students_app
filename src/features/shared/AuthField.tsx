@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useState, type ReactNode } from 'react';
+import React, { forwardRef, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -13,8 +13,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
-  ZoomIn,
-  ZoomOut,
 } from 'react-native-reanimated';
 import { Icon, type IconName } from '@/ui/Icon';
 import { useAccent } from '@/ui/kit';
@@ -38,6 +36,8 @@ type Props = Omit<TextInputProps, 'style'> & {
 /**
  * A sign-in field: label above, a soft grey well that turns white with an accent border and a
  * quiet halo on focus. Colours move on the UI thread, so typing never waits for them.
+ * The whole field, label and icons included, is one target that focuses the input: a tap beside the
+ * text must open the keyboard, never close it.
  */
 export const AuthField = forwardRef<
   React.ComponentRef<typeof TextInput>,
@@ -58,6 +58,15 @@ export const AuthField = forwardRef<
   ref,
 ) {
   const accent = useAccent();
+  const inner = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const attach = useCallback(
+    (el: React.ComponentRef<typeof TextInput> | null) => {
+      inner.current = el;
+      if (typeof ref === 'function') ref(el);
+      else if (ref) ref.current = el;
+    },
+    [ref],
+  );
   const [focused, setFocused] = useState(false);
   const [show, setShow] = useState(false);
   const f = useSharedValue(0);
@@ -88,10 +97,24 @@ export const AuthField = forwardRef<
     ),
   }));
 
+  const ok = useSharedValue(0);
+  const done = !!valid && !invalid;
+  useEffect(() => {
+    ok.set(withTiming(done ? 1 : 0, { duration: 200, easing: EASE }));
+  }, [done, ok]);
+  const okStyle = useAnimatedStyle(() => ({
+    opacity: ok.value,
+    transform: [{ scale: 0.6 + 0.4 * ok.value }],
+  }));
+
   const tint = invalid ? C.absent : focused ? accent.tint : C.ink3;
 
   return (
-    <View style={{ gap: S.sm }}>
+    <Pressable
+      accessible={false}
+      onPress={() => inner.current?.focus()}
+      style={{ gap: S.sm }}
+    >
       <Text style={[styles.label, focused && { color: accent.deep }]}>
         {label}
       </Text>
@@ -107,7 +130,8 @@ export const AuthField = forwardRef<
             <Icon name={icon} size={18} color={tint} />
           ) : null}
           <TextInput
-            ref={ref}
+            ref={attach}
+            maxFontSizeMultiplier={1.15}
             {...input}
             secureTextEntry={secret ? !show : input.secureTextEntry}
             onFocus={(e) => {
@@ -126,11 +150,11 @@ export const AuthField = forwardRef<
             accessibilityLabel={input.accessibilityLabel ?? label}
             style={styles.input}
           />
-          {valid && !invalid ? (
+          {/* Always there, only its opacity changes: nothing next to the input mounts while typing. */}
+          {valid !== undefined ? (
             <Animated.View
-              entering={ZoomIn.duration(220).easing(EASE)}
-              exiting={ZoomOut.duration(140)}
-              style={styles.end}
+              pointerEvents="none"
+              style={[styles.end, okStyle]}
             >
               <View style={[styles.ok, { backgroundColor: accent.tint }]}>
                 <Icon name="check" size={13} color="#fff" />
@@ -160,7 +184,7 @@ export const AuthField = forwardRef<
           {trailing}
         </Animated.View>
       </View>
-    </View>
+    </Pressable>
   );
 });
 

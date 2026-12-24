@@ -116,3 +116,6 @@ export function greeting(): string {
   if (h < 18) return t('Xayrli kun');
   return t('Xayrli kech');
 }
+
+/** "12" → "12-xona"; a room with a name of its own ("IELTS zali") stays as it is. */
+export const roomLabel = (name: string) => (/^\d+[A-Za-z]?$/.test(name.trim()) ? t('{r}-xona', { r: name.trim() }) : name.trim());

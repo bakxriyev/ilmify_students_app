@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { API_URL, type Role } from './config';
 import { storage } from './storage';
 
@@ -51,6 +53,7 @@ export interface Group {
   parity?: string | null;
   weekdays?: string | number[] | null;
   closed_at?: string | null;
+  branch_id?: string | number | null;
   room?: Room | null;
   mainTeacher?: Teacher | null;
   supportTeacher?: Teacher | null;
@@ -300,11 +303,14 @@ async function refreshStudent(): Promise<boolean> {
   return refreshing;
 }
 
+/** Tells the server this is the phone app (the admin's "Kirishlar" report). The web preview sends nothing. */
+const CLIENT: Record<string, string> = Platform.OS === 'web' ? {} : { 'x-ilmify-app': `${Platform.OS}/${Constants.expoConfig?.version ?? '1'}` };
+
 type Opts = { method?: string; body?: unknown; auth?: boolean; form?: FormData; retry?: boolean };
 
 export async function request<T>(path: string, opts: Opts = {}): Promise<T> {
   const { method = 'GET', body, auth = true, form, retry = true } = opts;
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...CLIENT };
   if (!form && body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && current?.token) headers.Authorization = `Bearer ${current.token}`;
 

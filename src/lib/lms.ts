@@ -7,8 +7,15 @@ import { request } from './api';
 export const mediaUrl = (p?: string | null) => (p ? (/^https?:/.test(p) ? p : `${API_URL}/${p.replace(/^\//, '')}`) : undefined);
 
 export type HomeworkMode = 'off' | 'simple' | 'units';
-export interface Features { coins: boolean; online_payments: boolean; cd_mock: boolean; english_ui?: boolean; homework_mode: HomeworkMode; unit_coins: number; unlock_percent: number }
+export interface Features { coins: boolean; online_payments: boolean; cd_mock: boolean; english_ui?: boolean; speaking?: boolean; speaking_on?: boolean; teacher_survey?: boolean; homework_mode: HomeworkMode; unit_coins: number; unlock_percent: number; branches?: { id: number | string; name: string }[] }
 
+/** The branch a group belongs to, by name; empty until the server lists the center's branches. */
+export const branchName = (f: Features | null, g?: { branch_id?: string | number | null } | null) =>
+  (g?.branch_id && f?.branches?.find((b) => String(b.id) === String(g.branch_id))?.name) || '';
+
+
+/** Opened by the super admin and not switched off by the center. */
+export const hasSpeaking = (f: Features | null) => !!f?.speaking && f.speaking_on !== false;
 
 let featCache: { at: number; v: Features } | null = null;
 /** Forget the switches: the next account may belong to another center. */

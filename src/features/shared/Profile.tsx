@@ -1,11 +1,15 @@
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import Constants from 'expo-constants';
+import { useCallback, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { fileUrl, request } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ROLE_LABEL, VARIANT } from '@/lib/config';
 import { fullName, prettyPhone } from '@/lib/format';
+import { askPermission, permission, type Permission } from '@/lib/notify';
+import { isWinter, setPref, usePref } from '@/lib/prefs';
+import { play } from '@/lib/sound';
 import { Glass } from '@/ui/Glass';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Avatar, haptic, IconTile, Row, Screen, Section } from '@/ui/kit';
@@ -38,12 +42,60 @@ export function MenuRow({ icon, title, subtitle, onPress, last, danger }: { icon
   );
 }
 
+/** A setting with the phone's own switch; the whole row turns it. */
+function SwitchRow({ icon, title, subtitle, value, onChange }: { icon: IconName; title: string; subtitle?: string; value: boolean; onChange: (v: boolean) => void }) {
+  const { accent } = useAuth();
+  return (
+    <Row
+      left={<IconTile icon={icon} color={accent.deep} bg={accent.soft} size={36} />}
+      title={t(title)}
+      subtitle={subtitle ? t(subtitle) : undefined}
+      right={
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          accessibilityLabel={t(title)}
+          trackColor={{ true: accent.tint, false: 'rgba(14,21,48,0.16)' }}
+          ios_backgroundColor="rgba(14,21,48,0.16)"
+          thumbColor="#fff"
+        />
+      }
+    />
+  );
+}
+
+/** Whether this phone may show and sound the center's messages. */
+function PermissionRow() {
+  const [p, setP] = useState<Permission>('none');
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      permission().then((v) => live && setP(v)).catch(() => {});
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
+  if (p === 'none' || p === 'on') return null;
+  return (
+    <MenuRow
+      icon="bell"
+      title="Ovozli xabarlarni yoqish"
+      subtitle={p === 'blocked' ? 'O‘chirilgan. Telefon sozlamalarida yoqiladi' : 'Hozir ruxsat berilmagan'}
+      onPress={() => askPermission().then(setP).catch(() => {})}
+    />
+  );
+}
+
 export function ProfileScreen({ children, photoFolder, center }: { children?: ReactNode; photoFolder: string; center?: string | null }) {
   const { user, role, signOut, accent, setUser } = useAuth();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const sound = usePref('sound');
+  const snow = usePref('snow');
   if (!user || !role) return null;
-  const canEdit = role === 'student';
+  const canEdit = role !== 'parent';
+  const photoPath = role === 'teacher' ? `/teachers/${user.id}/photo` : '/api/student-auth/photo';
   const photo = fileUrl(user.photo, photoFolder);
 
   const upload = async (asset: ImagePicker.ImagePickerAsset) => {
@@ -62,7 +114,7 @@ export function ProfileScreen({ children, photoFolder, center }: { children?: Re
       } else {
         form.append('photo', { uri: asset.uri, name, type: asset.mimeType || 'image/jpeg' } as unknown as Blob);
       }
-      const res = await request<{ photo: string }>('/api/student-auth/photo', { method: 'POST', form });
+      const res = await request<{ photo: string }>(photoPath, { method: 'POST', form });
       setUser({ ...user, photo: res.photo });
       haptic.success();
       setMsg(t('Rasm yangilandi'));
@@ -91,7 +143,7 @@ export function ProfileScreen({ children, photoFolder, center }: { children?: Re
     setBusy(true);
     setMsg(null);
     try {
-      await request('/api/student-auth/photo', { method: 'DELETE' });
+      await request(photoPath, { method: 'DELETE' });
       setUser({ ...user, photo: null } as any);
       setMsg(t('Rasm olib tashlandi'));
     } catch (e: any) {
@@ -154,6 +206,18 @@ export function ProfileScreen({ children, photoFolder, center }: { children?: Re
       <Section title={t('Sozlamalar')}>
         <Glass style={{ paddingHorizontal: S.lg }}>
           <MenuRow icon="bell" title={t('Bildirishnomalar')} onPress={() => router.push('/notifications')} />
+          <PermissionRow />
+          <SwitchRow
+            icon="volumeOn"
+            title="Ovozli effektlar"
+            subtitle="Uy ishi va kirish tovushlari"
+            value={sound}
+            onChange={(v) => {
+              setPref('sound', v);
+              if (v) play('correct');
+            }}
+          />
+          {isWinter() ? <SwitchRow icon="snow" title="Qor yog‘ishi" value={snow} onChange={(v) => setPref('snow', v)} /> : null}
           <MenuRow icon="lock" title={t('Parolni o‘zgartirish')} onPress={() => router.push('/password')} />
           <MenuRow
             icon="logout"
@@ -166,7 +230,7 @@ export function ProfileScreen({ children, photoFolder, center }: { children?: Re
       </Section>
 
       <Text style={[T.tiny, { textAlign: 'center' }]}>
-        Ilmify{VARIANT === 'all' ? '' : ` ${t(ROLE_LABEL[role])}`} · 1.0.0
+        Ilmify{VARIANT === 'all' ? '' : ` ${t(ROLE_LABEL[role])}`} · {Constants.expoConfig?.version ?? ''}
       </Text>
     </Screen>
   );

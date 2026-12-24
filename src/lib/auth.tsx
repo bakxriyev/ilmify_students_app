@@ -3,6 +3,7 @@ import { api, session, slimUser, type Session, type User } from './api';
 import type { Role } from './config';
 import { resetStories } from './feed';
 import { resetFeatures } from './lms';
+import { dropPush } from './notify';
 import { ACCENT } from '@/ui/theme';
 
 interface AuthValue {
@@ -14,6 +15,11 @@ interface AuthValue {
   signIn: (role: Role, phone: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   setUser: (u: User) => void;
+  /** Set right after a successful sign-in, while the entrance plays over the app. */
+  welcome: { role: Role; name: string } | null;
+  /** The entrance covers the screen: swap the sign-in screen for the app under it. */
+  enter: () => void;
+  endWelcome: () => void;
 }
 
 const Ctx = createContext<AuthValue | null>(null);
@@ -21,6 +27,7 @@ const Ctx = createContext<AuthValue | null>(null);
 export function AuthProvider({ children, fallbackRole }: { children: ReactNode; fallbackRole: Role }) {
   const [ready, setReady] = useState(false);
   const [s, setS] = useState<Session | null>(null);
+  const [pending, setPending] = useState<Session | null>(null);
 
   useEffect(() => {
     session.load().then((loaded) => {
@@ -31,6 +38,7 @@ export function AuthProvider({ children, fallbackRole }: { children: ReactNode; 
 
   const signOut = useCallback(async () => {
     const was = session.get();
+    await dropPush();
     if (was?.role === 'student') api.logoutStudent().catch(() => {});
     await session.save(null);
     resetStories();
@@ -49,8 +57,12 @@ export function AuthProvider({ children, fallbackRole }: { children: ReactNode; 
     const next = await api.login(role, phone, password);
     await session.save(next);
     resetFeatures();
-    setS(next);
+    // The app itself opens in enter(), once the entrance covers the screen.
+    setPending(next);
   }, []);
+
+  const enter = useCallback(() => setS(session.get()), []);
+  const endWelcome = useCallback(() => setPending(null), []);
 
   const setUser = useCallback((u: User) => {
     const cur = session.get();
@@ -70,8 +82,11 @@ export function AuthProvider({ children, fallbackRole }: { children: ReactNode; 
       signIn,
       signOut,
       setUser,
+      welcome: pending ? { role: pending.role, name: pending.user.first_name } : null,
+      enter,
+      endWelcome,
     }),
-    [ready, s, fallbackRole, signIn, signOut, setUser],
+    [ready, s, pending, fallbackRole, signIn, signOut, setUser, enter, endWelcome],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

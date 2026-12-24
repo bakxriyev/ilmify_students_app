@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { dayLabel, weekday } from '@/lib/format';
@@ -56,7 +57,7 @@ function Sheet({ cell, onClose, onSaved }: { cell: CellInfo; onClose: () => void
   ];
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
+    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={t('Yopish')} />
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, S.lg) + S.sm }]}>
         <View style={styles.grabber} />

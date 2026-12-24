@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { api, type CheckRecord } from '@/lib/api';
 import { useMe } from '@/lib/auth';
-import { clock, greeting, relativeDay, timeRange, todayKey } from '@/lib/format';
+import { clock, greeting, relativeDay, roomLabel, timeRange, todayKey } from '@/lib/format';
+import { branchName, useFeatures } from '@/lib/lms';
 import { useLoad } from '@/lib/use-load';
 import { distinctStudents, loadGroups, lessonsOn, nextLessonDay, STATUS } from '@/features/teacher/data';
 import { NewsStrip } from '@/features/shared/NewsStrip';
 import { StoriesRow } from '@/features/shared/Stories';
 import { LearnStrip } from '@/features/learn/shared';
+import { RatingCard } from '@/features/survey/shared';
 import { loadStories } from '@/lib/feed';
 import { useUnread } from '@/features/shared/notices';
 import { HeaderActions } from '@/features/chat/HeaderActions';
@@ -49,6 +51,7 @@ export default function TeacherToday() {
     return { groups, status, lessonStatus, record: records.find((r) => r.date?.slice(0, 10) === k) ?? null, news };
   }, [id]);
 
+  const f = useFeatures();
   const today = todayKey();
   const d = q.data;
   const lessons = d
@@ -97,6 +100,8 @@ export default function TeacherToday() {
             </Glass>
           </Tap>
 
+          <RatingCard />
+
           <View style={styles.stats}>
             <Stat style={{ flex: 1 }} icon="groups" label={t('Guruhlar')} value={d.groups.length} />
             <Stat style={{ flex: 1 }} icon="school" label={t('O‘quvchilar')} value={students} />
@@ -122,11 +127,14 @@ export default function TeacherToday() {
                             {g.name}
                           </Text>
                           <Text style={T.small} numberOfLines={1}>
-                            {[timeRange(l.start_time ?? l.time, l.end_time), g.room?.name ? `${g.room.name}-xona` : '', `${g.student_count ?? 0} o‘quvchi`]
+                            {[timeRange(l.start_time ?? l.time, l.end_time), g.room?.name ? roomLabel(g.room.name) : '', `${g.student_count ?? 0} o‘quvchi`]
                               .filter(Boolean)
                               .join(' · ')}
                           </Text>
-                          <Pill tone={st.tone} icon={st.icon} label={st.label} />
+                          <View style={styles.pills}>
+                            <Pill tone={st.tone} icon={st.icon} label={st.label} />
+                            {branchName(f, g) ? <Pill tone="accent" icon="pin" label={branchName(f, g)} /> : null}
+                          </View>
                         </View>
                         <Icon name="chevronRight" size={15} color={C.ink3} />
                       </Glass>
@@ -153,6 +161,7 @@ export default function TeacherToday() {
 }
 
 const styles = StyleSheet.create({
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   check: { flexDirection: 'row', alignItems: 'center', gap: S.md, padding: S.lg },
   stats: { flexDirection: 'row', gap: S.md },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: S.md, padding: S.lg },

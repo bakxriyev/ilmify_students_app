@@ -20,15 +20,27 @@ const META: Record<Variant, { name: string; slug: string; id: string; scheme: st
   all: { name: 'Ilmify', slug: 'ilmify', id: 'uz.ilmify.app', scheme: 'ilmify', splash: '#2F5BFF' },
 };
 
+/**
+ * Winter icons (snow on the mark) ship in the builds made for the season. For the usual icons build
+ * with ILMIFY_ICON=classic.
+ */
+const winter = process.env.ILMIFY_ICON !== 'classic';
+const icon = (name: string) => `./assets/brand/${name}${winter ? '-winter' : ''}`;
+/** The student app talks in the speaking rooms; the other two never use the microphone. */
+const speaks = variant === 'student' || variant === 'all';
+const micText = speaks ? 'Speaking xonalarida sheriklaringiz bilan gaplashish uchun mikrofon kerak.' : (false as const);
+/** Filled once the project is linked to EAS (`eas init`); server push needs it. */
+const easProjectId = process.env.EAS_PROJECT_ID;
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const m = META[variant];
   return {
     ...config,
     name: m.name,
     slug: m.slug,
-    version: '1.0.0',
+    version: '1.1.0',
     orientation: 'portrait',
-    icon: `./assets/brand/icon-${variant}.png`,
+    icon: `${icon('icon')}-${variant}.png`,
     scheme: m.scheme,
     userInterfaceStyle: 'light',
     ios: {
@@ -39,10 +51,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: m.id,
       adaptiveIcon: {
-        foregroundImage: './assets/brand/adaptive-fg.png',
-        backgroundImage: `./assets/brand/adaptive-bg-${variant}.png`,
+        foregroundImage: `${icon('adaptive-fg')}.png`,
+        backgroundImage: `${icon('adaptive-bg')}-${variant}.png`,
       },
       predictiveBackGestureEnabled: false,
+      // Calls inside a WebView also set the phone's audio mode.
+      ...(speaks ? { permissions: ['android.permission.MODIFY_AUDIO_SETTINGS'] } : {}),
     },
     web: {
       output: 'single',
@@ -51,6 +65,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins: [
       'expo-router',
       'expo-secure-store',
+      ['expo-audio', { microphonePermission: micText, recordAudioAndroid: speaks, enableBackgroundPlayback: false }],
+      [
+        'expo-notifications',
+        {
+          icon: './assets/brand/notification-icon.png',
+          color: m.splash,
+          defaultChannel: 'ilmify',
+          sounds: ['./assets/sounds/ilmify_notify.wav'],
+        },
+      ],
       [
         'expo-splash-screen',
         { backgroundColor: m.splash, image: './assets/brand/splash-emblem.png', imageWidth: 120 },
@@ -59,15 +83,21 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'expo-location',
         {
           locationWhenInUsePermission:
-            "Ish joyiga kelganingizni tasdiqlash uchun joylashuvingiz o'quv markazi manzili bilan solishtiriladi.",
+            variant === 'student'
+              ? "Jonli xaritani yoqsangiz, guruhdoshlaringiz qayerda ekaningizni ko'radi. Joylashuv faqat ilova ochiq paytda olinadi."
+              : variant === 'teacher'
+                ? "Ish joyiga kelganingizni tasdiqlash uchun joylashuvingiz o'quv markazi manzili bilan solishtiriladi."
+                : "O'quvchi jonli xaritada guruhdoshlariga ko'rinishi, ustoz esa ishga kelganini tasdiqlashi uchun joylashuv kerak.",
         },
       ],
       [
         'expo-image-picker',
         {
-          cameraPermission: 'Kelganingizni tasdiqlovchi selfi va profil rasmi uchun kamera kerak.',
+          cameraPermission: speaks
+            ? 'Kelganingizni tasdiqlovchi selfi, profil rasmi va speaking suhbatida video uchun kamera kerak.'
+            : 'Kelganingizni tasdiqlovchi selfi va profil rasmi uchun kamera kerak.',
           photosPermission: 'Profil rasmini galereyadan tanlash uchun ruxsat kerak.',
-          microphonePermission: false,
+          microphonePermission: micText,
         },
       ],
     ],
@@ -77,6 +107,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     extra: {
       variant,
+      ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
       apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://api.ilmify-edu.uz',
     },
   };

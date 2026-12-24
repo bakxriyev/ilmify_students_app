@@ -6,10 +6,20 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { lms, mediaUrl, type Content, type PlayTask } from '@/lib/lms';
 import { Icon } from '@/ui/Icon';
-import { haptic } from '@/ui/kit';
+import { play } from '@/lib/sound';
+import { haptic as feel } from '@/ui/kit';
 import { C, R, S, T } from '@/ui/theme';
 import { notify } from './shared';
 import { t as tr } from '@/lib/i18n';
+
+/** Choosing an answer is felt and heard. */
+const haptic = {
+  ...feel,
+  tap: () => {
+    feel.tap();
+    play('pick');
+  },
+};
 
 export type Answers = Record<string, unknown>;
 export type St = 'ok' | 'bad' | null;
@@ -57,7 +67,7 @@ export function AudioBar({ uri, label = 'Audio' }: { uri: string; label?: string
     <View style={styles.audio}>
       <Pressable
         onPress={() => {
-          haptic.tap();
+          feel.tap();
           if (isPlaying) player.pause();
           else {
             if (player.duration && player.currentTime >= player.duration - 0.3) player.replay();
@@ -544,6 +554,7 @@ export function Writing({ task, readOnly, accent, onSent }: { task: PlayTask; re
               try {
                 await lms.submitWriting(task.id, text);
                 setSent({ score: null, feedback: null });
+                play('correct');
                 notify(tr('Ustozga yuborildi'), 'ok');
                 onSent?.();
               } catch (e) {

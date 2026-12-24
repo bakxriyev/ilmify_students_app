@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -11,10 +11,16 @@ import { useFeaturesOnce } from '@/lib/lms';
 import type { ReactNode } from 'react';
 import { VARIANT } from '@/lib/config';
 import { ChildProvider } from '@/features/parent/child-context';
+import { Entrance } from '@/features/welcome/Entrance';
+import { LiveShareHost } from '@/features/live-map/LiveShareHost';
+import { NotifyHost } from '@/features/shared/NotifyHost';
+import { loadPrefs } from '@/lib/prefs';
+import { Snow } from '@/ui/Snow';
 import { ToastHost } from '@/features/learn/shared';
 import { C } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+loadPrefs().catch(() => {});
 
 /** A student of an English-language center sees the whole app in English: set before any screen draws. */
 function StudentLang({ children }: { children: ReactNode }) {
@@ -22,6 +28,12 @@ function StudentLang({ children }: { children: ReactNode }) {
   if (!ready) return null;
   setLang(f?.english_ui ? 'en' : 'uz');
   return children;
+}
+
+/** Snow over the app; a story or an exercise in progress stays clear, a talk too, and the live map has its own. */
+function Weather() {
+  const seg = useSegments() as string[];
+  return seg[0] === 'stories' || seg[0] === 'live-map' || seg[0] === 'speaking' || seg.includes('exercise') ? null : <Snow />;
 }
 
 function Root() {
@@ -51,6 +63,10 @@ function Root() {
         <Stack.Protected guard={role === 'student'}>
           <Stack.Screen name="student" options={{ animation: 'fade' }} />
           <Stack.Screen name="ranking" />
+          {/* The map is dragged from edge to edge: only its button goes back. */}
+          <Stack.Screen name="live-map" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="speaking" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="rate" options={{ presentation: 'modal' }} />
         </Stack.Protected>
 
         <Stack.Protected guard={role === 'teacher'}>
@@ -58,6 +74,7 @@ function Root() {
           <Stack.Screen name="group/[id]" />
           <Stack.Screen name="lesson/[id]" />
           <Stack.Screen name="checkin" />
+          <Stack.Screen name="rating" />
         </Stack.Protected>
 
         <Stack.Protected guard={role === 'student' || role === 'teacher'}>
@@ -134,6 +151,10 @@ export default function RootLayout() {
           <AuthProvider fallbackRole={VARIANT === 'all' ? 'student' : VARIANT}>
             <StatusBar style="dark" />
             <Root />
+            <Weather />
+            <NotifyHost />
+            <LiveShareHost />
+            <Entrance />
           </AuthProvider>
         </SafeAreaProvider>
       </KeyboardProvider>

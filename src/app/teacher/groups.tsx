@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useMe } from '@/lib/auth';
-import { money, parityLabel } from '@/lib/format';
+import { money, parityLabel, roomLabel } from '@/lib/format';
+import { branchName, useFeatures } from '@/lib/lms';
 import { useLoad } from '@/lib/use-load';
 import { loadGroups, usualTime } from '@/features/teacher/data';
 import { Glass } from '@/ui/Glass';
@@ -13,6 +14,7 @@ import { t } from '@/lib/i18n';
 export default function TeacherGroups() {
   const { id, accent } = useMe();
   const q = useLoad(() => loadGroups(id), [id]);
+  const f = useFeatures();
   const groups = q.data ?? [];
 
   return (
@@ -41,14 +43,17 @@ export default function TeacherGroups() {
                     <Text style={T.head} numberOfLines={2}>
                       {g.name}
                     </Text>
-                    <Pill tone={g.role === 'main' ? 'accent' : 'none'} label={g.role === 'main' ? 'Asosiy ustoz' : 'Yordamchi ustoz'} />
+                    <View style={styles.pills}>
+                      {branchName(f, g) ? <Pill tone="accent" icon="pin" label={branchName(f, g)} /> : null}
+                      <Pill tone="none" label={g.role === 'main' ? 'Asosiy ustoz' : 'Yordamchi ustoz'} />
+                    </View>
                   </View>
                   <Icon name="chevronRight" size={15} color={C.ink3} />
                 </View>
                 <View style={styles.meta}>
                   <Meta icon="school" text={`${g.student_count ?? 0} o‘quvchi`} />
                   {sched ? <Meta icon="clock" text={sched} /> : null}
-                  {g.room?.name ? <Meta icon="door" text={`${g.room.name}-xona`} /> : null}
+                  {g.room?.name ? <Meta icon="door" text={roomLabel(g.room.name)} /> : null}
                   {g.monthly_price ? <Meta icon="money" text={`${money(g.monthly_price)} so‘m/oy`} /> : null}
                 </View>
               </Glass>
@@ -72,6 +77,7 @@ function Meta({ icon, text }: { icon: 'school' | 'clock' | 'door' | 'money'; tex
 }
 
 const styles = StyleSheet.create({
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   card: { padding: S.lg, gap: S.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: S.md },
   mark: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

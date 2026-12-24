@@ -6,17 +6,24 @@ import { Glass } from '@/ui/Glass';
 import { Section } from '@/ui/kit';
 import { S } from '@/ui/theme';
 import { t } from '@/lib/i18n';
-import { useFeatures } from '@/lib/lms';
+import { api } from '@/lib/api';
+import { hasSpeaking, useFeatures } from '@/lib/lms';
+import { useLoad } from '@/lib/use-load';
+import { GroupsCard } from '@/features/learner/views';
 
 export default function StudentProfile() {
   const { user } = useAuth();
   const s = user as Student | null;
   const f = useFeatures();
+  const me = useLoad(() => (s?.id ? api.student(s.id) : Promise.resolve(null)), [s?.id], 5 * 60_000);
   return (
     <ProfileScreen photoFolder="students" center={s?.center?.name}>
+      {me.data ? <GroupsCard student={me.data} /> : null}
       <Section title={t('Yutuqlar')}>
         <Glass style={{ paddingHorizontal: S.lg }}>
           {f?.cd_mock ? <MenuRow icon="quiz" title="IELTS mock" subtitle={t('Yozilish, natijalar va xatolar')} onPress={() => router.push('/exams')} /> : null}
+          {hasSpeaking(f) ? <MenuRow icon="mic" title={t('Speaking xonalari')} subtitle={t('Tasodifiy sherik bilan 15 daqiqa')} onPress={() => router.push('/speaking' as never)} /> : null}
+          <MenuRow icon="map" title={t('Jonli xarita')} subtitle={t('Guruhdoshlaringiz qorli xaritada')} onPress={() => router.push('/live-map' as never)} />
           <MenuRow icon="trophy" title={t('Reyting')} subtitle={t('Tangalar, ball va o‘rningiz')} onPress={() => router.push('/ranking')} last />
         </Glass>
       </Section>

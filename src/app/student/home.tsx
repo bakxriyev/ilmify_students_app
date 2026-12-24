@@ -7,6 +7,7 @@ import { loadOverview, OverviewBlocks } from '@/features/learner/views';
 import { NewsStrip } from '@/features/shared/NewsStrip';
 import { StoriesRow } from '@/features/shared/Stories';
 import { LearnStrip } from '@/features/learn/shared';
+import { SurveyCard } from '@/features/survey/shared';
 import { feedApi, loadStories } from '@/lib/feed';
 import { useUnread } from '@/features/shared/notices';
 import { HeaderActions } from '@/features/chat/HeaderActions';
@@ -35,6 +36,7 @@ export default function StudentHome() {
       ) : q.data ? (
         <>
           <StoriesRow />
+          <SurveyCard />
           <LearnStrip />
           <OverviewBlocks
             student={q.data.student}
