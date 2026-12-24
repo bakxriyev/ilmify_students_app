@@ -9,6 +9,7 @@ import { distinctStudents, loadGroups, lessonsOn, nextLessonDay, STATUS } from '
 import { NewsStrip } from '@/features/shared/NewsStrip';
 import { StoriesRow } from '@/features/shared/Stories';
 import { LearnStrip } from '@/features/learn/shared';
+import { SupportCard } from '@/features/support/shared';
 import { RatingCard } from '@/features/survey/shared';
 import { loadStories } from '@/lib/feed';
 import { useUnread } from '@/features/shared/notices';
@@ -100,6 +101,7 @@ export default function TeacherToday() {
             </Glass>
           </Tap>
 
+          <SupportCard />
           <RatingCard />
 
           <View style={styles.stats}>

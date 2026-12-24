@@ -34,12 +34,15 @@ export default function ChatRoomScreen() {
     peerRole?: string;
   }>();
   const roomId = Number(params.id);
-  const direct = params.kind === 'direct';
   const insets = useSafeAreaInsets();
   const { user, role, accent } = useMe();
   const me = useMemo(() => ({ id: String(user.id), type: role, name: fullName(user) }), [user, role]);
   const room = useRoom(roomId, me);
-  const title = (direct ? params.name : room.info?.title || params.name) ?? (direct ? t('Shaxsiy chat') : t('Guruh'));
+  // A notification knows only the room; what kind it is and who is on the other side comes from the server.
+  const direct = (params.kind ?? room.info?.kind) === 'direct';
+  const peer: ChatMember | undefined = direct ? room.members.find((x) => !sameUser(x.userId, x.userType, me.id, me.type)) : undefined;
+  const groupId = params.groupId ?? (room.info ? String(room.info.group_id) : undefined);
+  const title = (direct ? params.name ?? peer?.userName : room.info?.title || params.name) ?? (direct ? t('Shaxsiy chat') : t('Guruh'));
   const staff = !!room.info?.can_manage;
 
   const [text, setText] = useState('');
@@ -79,7 +82,6 @@ export default function ChatRoomScreen() {
     return out;
   }, [room.messages, me.id, me.type]);
 
-  const peer: ChatMember | undefined = direct ? room.members.find((x) => !sameUser(x.userId, x.userType, me.id, me.type)) : undefined;
   const students = room.members.filter((x) => x.userType === 'student').length;
   const peopleMsg = people ? room.messages.find((x) => String(x.id) === people.id) ?? null : null;
 
@@ -176,7 +178,7 @@ export default function ChatRoomScreen() {
   const openInfo = () => {
     if (direct) return;
     haptic.tap();
-    router.push({ pathname: '/chat/info/[id]', params: { id: String(roomId), name: title, groupId: params.groupId ?? '' } });
+    router.push({ pathname: '/chat/info/[id]', params: { id: String(roomId), name: title, groupId: groupId ?? '' } });
   };
 
   const subtitle = room.typing.length
@@ -216,11 +218,11 @@ export default function ChatRoomScreen() {
               accessibilityLabel={direct ? title : t('{n}. Guruh ma’lumoti va a’zolar', { n: title })}>
               {direct ? (
                 <View>
-                  <PersonAvatar name={title} uri={photoOf(params.peerType ?? 'teacher', peer?.userPhoto)} size={40} />
+                  <PersonAvatar name={title} uri={photoOf(params.peerType ?? peer?.userType ?? 'teacher', peer?.userPhoto)} size={40} />
                   {peer?.isOnline ? <View style={styles.dot} /> : null}
                 </View>
               ) : (
-                <GroupAvatar id={params.groupId ?? roomId} name={title} size={40} uri={groupUri} />
+                <GroupAvatar id={groupId ?? roomId} name={title} size={40} uri={groupUri} />
               )}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={T.head} numberOfLines={1}>
@@ -315,7 +317,7 @@ export default function ChatRoomScreen() {
             ListEmptyComponent={
               <View style={[styles.emptyWrap, { transform: [{ scaleY: -1 }] }]}>
                 <View style={styles.empty}>
-                  {direct ? <PersonAvatar name={title} size={64} /> : <GroupAvatar id={params.groupId ?? roomId} name={title} size={64} uri={groupUri} />}
+                  {direct ? <PersonAvatar name={title} size={64} /> : <GroupAvatar id={groupId ?? roomId} name={title} size={64} uri={groupUri} />}
                   <Text style={T.head}>{t('Hali xabar yo‘q')}</Text>
                   <Text style={[T.small, { textAlign: 'center' }]}>
                     {direct

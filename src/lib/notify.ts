@@ -4,6 +4,7 @@ import { AndroidImportance } from 'expo-notifications';
 import { router } from 'expo-router';
 import { Linking, Platform } from 'react-native';
 import { api, request, type Notice } from './api';
+import { openRoom } from './chat';
 import type { Role } from './config';
 import { getPref } from './prefs';
 import { storage } from './storage';
@@ -28,12 +29,11 @@ export type Permission = 'on' | 'ask' | 'blocked' | 'none';
 export async function setupNotifications() {
   if (!native) return;
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldPlaySound: getPref('sound'),
-      shouldSetBadge: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
+    handleNotification: async (n) => {
+      // A message of the chat on screen is already being read.
+      const here = !!openRoom.id && n.request.content.data?.link === `/chat/${openRoom.id}`;
+      return { shouldPlaySound: !here && getPref('sound'), shouldSetBadge: !here, shouldShowBanner: !here, shouldShowList: !here };
+    },
   });
   // Android asks for the permission only after a channel exists; its sound is fixed at creation.
   if (Platform.OS === 'android')
@@ -121,14 +121,28 @@ export async function checkNotices(userId: string, role: Role) {
     });
 }
 
+/** The screens a notice may lead to, or null when it has nothing more to show than its own text. */
+export function noticeHref(link: unknown, role: Role | null | undefined): string | null {
+  if (typeof link !== 'string') return null;
+  if (link === '/attendance') return role === 'student' || role === 'parent' ? `/${role}/attendance` : null;
+  const ok = link === '/support' ? role !== 'parent' : link === '/referral' || link === '/rate' ? role === 'student' : link === '/rating' ? role === 'teacher' : /^\/chat\/\d+$/.test(link) ? role !== 'parent' : /^\/exams\/\d+$/.test(link);
+  return ok ? link : null;
+}
+
+/** Goes there; a tab that is already under the current screens is returned to, not opened twice. */
+export function openNotice(href: string) {
+  if (/^\/(student|parent)\//.test(href)) router.dismissTo(href as never);
+  else router.push(href as never);
+}
+
 /** A tapped notification opens its result, or the notices list. */
-export function onNotificationTap(): () => void {
+export function onNotificationTap(role: Role): () => void {
   if (!native) return () => {};
   const open = (r: Notifications.NotificationResponse | null) => {
     if (!r) return;
     const link = r.notification.request.content.data?.link;
     Notifications.clearLastNotificationResponse();
-    router.push((typeof link === 'string' && /^\/(exams\/\d+|rate|rating)$/.test(link) ? link : '/notifications') as never);
+    openNotice(noticeHref(link, role) ?? '/notifications');
   };
   open(Notifications.getLastNotificationResponse());
   const sub = Notifications.addNotificationResponseReceivedListener(open);

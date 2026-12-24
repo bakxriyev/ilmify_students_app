@@ -67,6 +67,7 @@ function Root() {
           <Stack.Screen name="live-map" options={{ gestureEnabled: false }} />
           <Stack.Screen name="speaking" options={{ gestureEnabled: false }} />
           <Stack.Screen name="rate" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="referral" />
         </Stack.Protected>
 
         <Stack.Protected guard={role === 'teacher'}>
@@ -78,6 +79,7 @@ function Root() {
         </Stack.Protected>
 
         <Stack.Protected guard={role === 'student' || role === 'teacher'}>
+          <Stack.Screen name="support" />
           <Stack.Screen name="chats" />
           <Stack.Screen name="chat/[id]" />
           <Stack.Screen name="chat/info/[id]" />

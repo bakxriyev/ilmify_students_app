@@ -286,6 +286,9 @@ function merge(list: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
   return [...map.values()].sort(byTime);
 }
 
+/** The room on screen right now, for the notification handler. */
+export const openRoom: { id: number } = { id: 0 };
+
 export function useRoom(roomId: number, me: { id: string | number; type: string; name: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -369,8 +372,10 @@ export function useRoom(roomId: number, me: { id: string | number; type: string;
     const socket = acquire();
     socketRef.current = socket;
     let first = true;
+    let away = false;
     const join = () => {
       setLive(true);
+      if (away) return;
       socket.emit('join_room', { roomId });
       // A reconnect: pick up whatever arrived while we were away.
       if (!first) fetchLatest().catch(() => {});
@@ -450,6 +455,19 @@ export function useRoom(roomId: number, me: { id: string | number; type: string;
       );
     };
     const down = () => setLive(false);
+    // In the background nobody reads: out of the room, so a new message comes as a notification.
+    openRoom.id = roomId;
+    const state = AppState.addEventListener('change', (s) => {
+      if (s === 'background' && !away) {
+        away = true;
+        openRoom.id = 0;
+        socket.emit('leave_room', { roomId });
+      } else if (s === 'active' && away) {
+        away = false;
+        openRoom.id = roomId;
+        if (socket.connected) join();
+      }
+    });
 
     if (socket.connected) join();
     socket.on('connect', join);
@@ -467,6 +485,8 @@ export function useRoom(roomId: number, me: { id: string | number; type: string;
     socket.on('room_updated', onRoom);
 
     return () => {
+      state.remove();
+      if (openRoom.id === roomId) openRoom.id = 0;
       socket.emit('leave_room', { roomId });
       socket.off('connect', join);
       socket.off('disconnect', down);

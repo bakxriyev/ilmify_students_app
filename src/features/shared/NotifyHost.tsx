@@ -36,7 +36,7 @@ export function NotifyHost() {
       .catch(() => {});
     const poll = setInterval(look, EVERY);
     const state = AppState.addEventListener('change', look);
-    const taps = onNotificationTap();
+    const taps = onNotificationTap(role);
     // The app is read first; the question comes a moment later.
     const timer = setTimeout(async () => {
       if (live && (await shouldInvite().catch(() => false)) && live) {

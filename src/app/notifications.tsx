@@ -12,6 +12,7 @@ import { Backdrop, Glass } from '@/ui/Glass';
 import { Button, Empty, ErrorBox, haptic, IconTile, Loading } from '@/ui/kit';
 import { C, S, T } from '@/ui/theme';
 import { t } from '@/lib/i18n';
+import { noticeHref, openNotice } from '@/lib/notify';
 
 export default function Notifications() {
   const insets = useSafeAreaInsets();
@@ -22,15 +23,17 @@ export default function Notifications() {
   const unread = list.filter((n) => !n.is_read).length;
 
   const read = (n: Notice) => {
-    const there = n.link === '/rate' || n.link === '/rating' ? n.link : null;
+    // An exam's notice keeps its own button; the others go straight to what they are about.
+    const there = /^\/exams/.test(n.link ?? '') ? null : noticeHref(n.link, role);
     if (!there) setOpen((cur) => (cur === n.id ? null : n.id));
     if (!n.is_read) {
       haptic.tap();
       q.setData(list.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
       api.readNotice(n.id).catch(() => {});
     }
-    // The announcement of the teacher questionnaire, or its results: straight to that screen.
-    if (there) router.replace(there as never);
+    if (!there) return;
+    if (/^\/(student|parent)\//.test(there)) openNotice(there);
+    else router.replace(there as never);
   };
 
   const readAll = () => {

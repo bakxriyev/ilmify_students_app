@@ -19,6 +19,14 @@ export default function StudentProfile() {
   return (
     <ProfileScreen photoFolder="students" center={s?.center?.name}>
       {me.data ? <GroupsCard student={me.data} /> : null}
+      {f?.support_booking || f?.referral ? (
+        <Section>
+          <Glass style={{ paddingHorizontal: S.lg }}>
+            {f.support_booking ? <MenuRow icon="booking" title={t('Support bron')} subtitle={t('Bo‘sh vaqtni o‘zingiz tanlaysiz')} onPress={() => router.push('/support' as never)} last={!f.referral} /> : null}
+            {f.referral ? <MenuRow icon="invite" title={t('Do‘stni taklif qilish')} subtitle={t('Havola, do‘stlaringiz holati va mukofotlar')} onPress={() => router.push('/referral' as never)} last /> : null}
+          </Glass>
+        </Section>
+      ) : null}
       <Section title={t('Yutuqlar')}>
         <Glass style={{ paddingHorizontal: S.lg }}>
           {f?.cd_mock ? <MenuRow icon="quiz" title="IELTS mock" subtitle={t('Yozilish, natijalar va xatolar')} onPress={() => router.push('/exams')} /> : null}

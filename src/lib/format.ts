@@ -11,6 +11,8 @@ const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fr
 const WEEKDAYS_SHORT_EN = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 /** Month names in the interface language (an English-language center's students see English). */
 export const monthNames = () => (isEn() ? MONTHS_EN : MONTHS);
+/** Inside a sentence: Uzbek months are lower case, English ones keep the capital. */
+export const monthInText = (name: string) => (isEn() ? name : name.toLowerCase());
 
 /** Server dates arrive as "2026-12-02T00:00:00.000Z" or "2026-12-02"; the day is the first 10 chars. */
 export function dayKey(v: string | Date | null | undefined): string {

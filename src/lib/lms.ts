@@ -7,7 +7,7 @@ import { request } from './api';
 export const mediaUrl = (p?: string | null) => (p ? (/^https?:/.test(p) ? p : `${API_URL}/${p.replace(/^\//, '')}`) : undefined);
 
 export type HomeworkMode = 'off' | 'simple' | 'units';
-export interface Features { coins: boolean; online_payments: boolean; cd_mock: boolean; english_ui?: boolean; speaking?: boolean; speaking_on?: boolean; teacher_survey?: boolean; homework_mode: HomeworkMode; unit_coins: number; unlock_percent: number; branches?: { id: number | string; name: string }[] }
+export interface Features { coins: boolean; online_payments: boolean; cd_mock: boolean; english_ui?: boolean; speaking?: boolean; speaking_on?: boolean; teacher_survey?: boolean; referral?: boolean; support_booking?: boolean; homework_mode: HomeworkMode; unit_coins: number; unlock_percent: number; branches?: { id: number | string; name: string }[] }
 
 /** The branch a group belongs to, by name; empty until the server lists the center's branches. */
 export const branchName = (f: Features | null, g?: { branch_id?: string | number | null } | null) =>

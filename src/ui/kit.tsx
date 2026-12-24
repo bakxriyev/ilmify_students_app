@@ -180,12 +180,13 @@ function Crown({ top, back, subtitle }: { top: number; back: boolean; subtitle: 
 
 /* ---------------------------------------------------------------- section */
 
-export function Section({ title, action, children, style }: { title?: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** `onCrown`: the first thing on its screen, so the title lies on the coloured crown and is white. */
+export function Section({ title, action, children, style, onCrown }: { title?: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle>; onCrown?: boolean }) {
   return (
     <View style={[{ gap: S.sm }, style]}>
       {title ? (
         <View style={styles.sectionHead}>
-          <Text style={T.title}>{t(title)}</Text>
+          <Text style={[T.title, onCrown && { color: '#fff' }]}>{t(title)}</Text>
           {action}
         </View>
       ) : null}
