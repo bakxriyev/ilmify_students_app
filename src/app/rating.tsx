@@ -73,12 +73,12 @@ export default function Rating() {
       ) : (
         <>
           {d.rounds.length > 1 ? (
-            <Chips value={chosen} onChange={pick} items={d.rounds.map((x) => ({ key: x.id, label: `${month(x.month)}${x.year !== d.rounds[0].year ? ` ${x.year}` : ''}${x.live ? ', jonli' : ''}` }))} />
+            <Chips tint={C.ink} value={chosen} onChange={pick} items={d.rounds.map((x) => ({ key: x.id, label: `${month(x.month)}${x.year !== d.rounds[0].year ? ` ${x.year}` : ''}${x.live ? ', jonli' : ''}` }))} />
           ) : null}
           {fail ? <Text style={styles.fail} accessibilityLiveRegion="polite">{fail}</Text> : null}
           <View style={{ gap: S.lg, opacity: chosen === r.id ? 1 : 0.5 }}>
             {mine.length ? mine.map((m) => <Mine key={`${r.id}${m.role}`} m={m} min={d.min_votes} live={r.live} title={mine.length > 1} />) : <Empty icon="star" title={r.live ? 'Sizga hali baho berilmagan' : 'Bu oy sizni hech kim baholamagan'} text={r.live ? `Yulduz va o‘rningiz ${d.min_votes} ta bahodan keyin shu yerda chiqadi.` : undefined} />}
-            {d.open && d.next ? (
+            {d.open && d.next && (r.live || !picked) ? (
               <View style={[styles.note, { backgroundColor: accent.soft }]}>
                 <Icon name="clock" size={17} color={accent.deep} />
                 <Text style={[styles.noteText, { color: accent.deep }]}>

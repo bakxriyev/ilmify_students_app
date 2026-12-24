@@ -100,7 +100,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
   );
 }
 
-export function Chips<K extends string | number>({ value, items, onChange }: { value: K | null; items: { key: K; label: string }[]; onChange: (k: K) => void }) {
+export function Chips<K extends string | number>({ value, items, onChange, tint }: { value: K | null; items: { key: K; label: string }[]; onChange: (k: K) => void; /** Where the accent would vanish, as on the header. */ tint?: string }) {
   const { accent } = useAuth();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.lg }} contentContainerStyle={{ paddingHorizontal: S.lg, gap: S.sm }}>
@@ -108,7 +108,7 @@ export function Chips<K extends string | number>({ value, items, onChange }: { v
         const on = it.key === value;
         return (
           <Tap key={String(it.key)} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-            <View style={[styles.chip, on ? { backgroundColor: accent.tint } : { backgroundColor: 'rgba(255,255,255,0.8)' }]}>
+            <View style={[styles.chip, on ? { backgroundColor: tint ?? accent.tint } : { backgroundColor: 'rgba(255,255,255,0.8)' }]}>
               <Text style={[styles.chipText, { color: on ? '#fff' : C.ink2 }]}>{t(it.label)}</Text>
             </View>
           </Tap>
